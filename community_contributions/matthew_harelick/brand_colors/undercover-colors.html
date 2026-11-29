@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UnderCover Brand Colors</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:wght@400&display=swap">
+<style>
+/* Layout: swatches, then both surfaces side by side. Colors come from docs/BRAND.md. */
+:root {
+  --green:#06D6A0; --gold:#FFC145; --coral:#F78C6B; --blue:#118AB2; --berry:#EF476F;
+  --midnight:#073B4C; --mist:#CDD8DB; --white:#FFFFFF; --black:#000000;
+  --light-page:#F0F4F5; --dark-page:#04232E;
+  --page:var(--light-page); --ink:var(--midnight);
+  --sans:"Instrument Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --page:var(--dark-page); --ink:var(--mist); color-scheme:dark } }
+:root[data-theme="dark"]{ --page:var(--dark-page); --ink:var(--mist); color-scheme:dark }
+body{background:var(--page);color:var(--ink);font-family:var(--sans);line-height:1.5}
+main{max-width:920px;margin:0 auto;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.9rem;margin:0}
+h2{font-size:1.15rem;margin:32px 0 12px}
+p{margin:6px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.swatch{border-radius:14px;padding:16px;min-height:130px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.swatch b{font-size:1.1rem}
+.mono{font-family:var(--mono);font-size:.8rem;font-variant-numeric:tabular-nums}
+.modes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.mode{border-radius:18px;padding:16px}
+.panel{border-radius:14px;padding:16px;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border-radius:999px;padding:4px 12px;font-weight:600;font-size:.85rem}
+.fonts{display:grid;gap:12px}
+.font{background:var(--panel);border-radius:14px;padding:16px;overflow-wrap:anywhere}
+.sample{font-size:1.8rem;margin:8px 0}
+.serif{font-family:"Source Serif 4",Georgia,serif}
+:root{--panel:#FFFFFF}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --panel:#000000 } }
+:root[data-theme="dark"]{ --panel:#000000 }
+</style>
+<main>
+  <h1>UnderCover brand colors and fonts</h1>
+  <p>Each swatch shows the color with the text color the brand pairs with it. The ratio is the contrast between the two; 4.5 or higher is the usual bar for small text.</p>
+  <h2>Accents</h2>
+  <div class="grid" id="accents"></div>
+  <h2>Ink and surfaces</h2>
+  <div class="grid" id="surfaces"></div>
+  <h2>Light and dark mode</h2>
+  <div class="modes" id="modes"></div>
+  <h2>Fonts</h2>
+  <div class="fonts">
+    <div class="font"><b>Instrument Sans</b> · headings and body
+      <div class="sample"><b>Claims waiting for review</b></div>
+      <p>The handler reads each claim, checks the policy and records a decision.</p>
+      <p>ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</p>
+    </div>
+    <div class="font"><b>Source Serif 4</b> · taglines and quotes
+      <div class="sample serif">“Check the policy before you decide.”</div>
+      <p class="serif">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</p>
+    </div>
+    <div class="font"><b>JetBrains Mono</b> · code, numbers and identifiers
+      <div class="sample mono" style="font-size:1.5rem">CLM-1001 · $1,250.00</div>
+      <p class="mono">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</p>
+    </div>
+  </div>
+</main>
+<script>
+const MID="#073B4C", WHITE="#FFFFFF", MIST="#CDD8DB";
+const accents=[["Pale Mint","Primary","#B4F3E2",MID],["Marigold","Secondary","#FFE27A",MID],["Coral","Tertiary","#FFB5A0",MID],["Cerulean","Information","#118AB2",WHITE],["Raspberry","Highlight or alert","#EF476F",WHITE]];
+const surfaces=[["Midnight","Ink on light","#073B4C",WHITE],["Sea Mist","Ink on dark","#CDD8DB",MID],["Light page","Light mode background","#F0F4F5",MID],["White","Light mode panels","#FFFFFF",MID],["Dark page","Dark mode background","#04232E",MIST],["Black","Dark mode panels","#000000",MIST]];
+function lum(h){const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4);return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];}
+function ratio(a,b){const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return ((x+0.05)/(y+0.05)).toFixed(1);}
+function swatch([name,role,bg,fg]){return `<div class="swatch" style="background:${bg};color:${fg}"><div><b>${name}</b><div>${role}</div></div><div class="mono">${bg} · contrast ${ratio(bg,fg)}</div></div>`;}
+document.getElementById("accents").innerHTML=accents.map(swatch).join("");document.getElementById("surfaces").innerHTML=surfaces.map(swatch).join("");
+function mode(label,page,panel,ink){const chips=accents.map(([n,,bg,fg])=>`<span class="chip" style="background:${bg};color:${fg}">${n}</span>`).join("");return `<div class="mode" style="background:${page};color:${ink}"><b>${label}</b><div class="panel" style="background:${panel}"><b>Claim CLM-1001</b><p>Amount claimed <span class="mono">$1,250.00</span></p><div class="chips">${chips}</div></div></div>`;}
+document.getElementById("modes").innerHTML=mode("Light mode","#F0F4F5","#FFFFFF",MID)+mode("Dark mode","#04232E","#000000",MIST);
+</script>
