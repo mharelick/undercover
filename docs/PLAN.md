@@ -138,13 +138,13 @@ Tests use a stub model. After each phase: update [STATUS.md](STATUS.md), tick th
 
 Files: `backend/models.py`, `backend/store.py`, `backend/reset.py`, `backend/main.py`, `backend/instructions.md`, `.gitignore`, tests.
 
-- [ ] `uv run -m backend.reset` creates the database with 25 waiting claims
-- [ ] A test shows the loader opens only the listed files, none in `data/evals/` or `data/security/`
-- [ ] A test shows GET `/api/claims` returns 25 claims in claim number order, and one call to the running backend gives the same
-- [ ] A test shows GET `/api/claims/CLM-1001` returns the claim and an unknown id returns 404, and one call to the running backend gives the same
-- [ ] The claim history response has no email, phone, address or date of birth
-- [ ] A test shows every operation has an `operation_id` and a one-line description, and no input is optional
-- [ ] `npm run check` passes
+- [x] `uv run -m backend.reset` creates the database with 25 waiting claims
+- [x] A test shows the loader opens only the listed files, none in `data/evals/` or `data/security/`
+- [x] A test shows GET `/api/claims` returns 25 claims in claim number order, and one call to the running backend gives the same
+- [x] A test shows GET `/api/claims/CLM-1001` returns the claim and an unknown id returns 404, and one call to the running backend gives the same
+- [x] The claim history response has no email, phone, address or date of birth
+- [x] A test shows every operation has an `operation_id` and a one-line description, and no input is optional
+- [x] `npm run check` passes
 
 ### Phase 2: claim states, payments and agent status
 
