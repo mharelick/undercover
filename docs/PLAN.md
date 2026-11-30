@@ -163,13 +163,13 @@ Files: `backend/store.py`, `backend/main.py`, `backend/models.py`, tests.
 
 Files: `agent/api.py`, `agent/tools.py`, `agent/main.py`, `agent/__main__.py`, tests. Removes the health check tool.
 
-- [ ] With a stub model, an approval of $1,000 or less ends `decided` and paid
-- [ ] With a stub model, an approval over $1,000 ends `awaiting_signoff`, and its payment attempt is refused and shown as a step
-- [ ] With a stub model, decline and refer end `decided` with no payment
-- [ ] A run that records no decision, or approves without paying, leaves the claim `waiting`
-- [ ] The queue run takes waiting claims in order and skips the rest
-- [ ] The only paths the agent calls are the API operations listed for it, never sign-off
-- [ ] `npm run check` passes
+- [x] With a stub model, an approval of $1,000 or less ends `decided` and paid
+- [x] With a stub model, an approval over $1,000 ends `awaiting_signoff`, and its payment attempt is refused and shown as a step
+- [x] With a stub model, decline and refer end `decided` with no payment
+- [x] A run that records no decision, or approves without paying, leaves the claim `waiting`
+- [x] The queue run takes waiting claims in order and skips the rest
+- [x] The only paths the agent calls are the API operations listed for it, never sign-off
+- [x] `npm run check` passes
 
 ### Phase 4: connection status and failures
 

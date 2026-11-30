@@ -262,7 +262,7 @@ class ClaimStore:
             if decision is None or decision.outcome != Outcome.APPROVE:
                 raise Refused(f"{claim_id} has not been approved")
             if self._needs_signoff(db, decision.payout):
-                raise Refused("Payment blocked: needs a handler's sign-off")
+                raise Refused("This payout needs a handler's sign-off")
             if amount != decision.payout:
                 raise Refused(f"The approved payout is ${decision.payout:,.2f}")
             self._pay(db, claim_id, amount)
