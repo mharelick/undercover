@@ -110,3 +110,8 @@ class Backend:
     def release_claim(self, claim_id: str) -> None:
         """Return the claim to the queue if it is unfinished."""
         self._send("POST", f"/claims/{claim_id}/release")
+
+    def set_agent_status(self, connected: bool, message: str) -> None:
+        """Save whether the agent can use the model."""
+        status = {"connected": connected, "message": message}
+        self._send("PUT", "/agent-status", status)

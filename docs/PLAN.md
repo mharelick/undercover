@@ -175,13 +175,13 @@ Files: `agent/api.py`, `agent/tools.py`, `agent/main.py`, `agent/__main__.py`, t
 
 Files: `agent/connection.py`, `agent/main.py`, `agent/__main__.py`, tests.
 
-- [ ] A test raises each problem in the failure table from a stub model and gets that message in the status
-- [ ] A successful model call afterwards sets "Connected"
-- [ ] A connection problem releases the claim and stops the queue; another error releases it and moves on
-- [ ] A KeyboardInterrupt during a run releases the claim
-- [ ] With the key removed, a test run reports "No API key" without a traceback
-- [ ] With the backend stopped, `uv run -m agent` prints one clear line and exits with an error, without calling the model
-- [ ] `npm run check` passes
+- [x] A test raises each problem in the failure table from a stub model and gets that message in the status
+- [x] A successful model call afterwards sets "Connected"
+- [x] A connection problem releases the claim and stops the queue; another error releases it and moves on
+- [x] A KeyboardInterrupt during a run releases the claim
+- [x] With the key removed, a test run reports "No API key" without a traceback
+- [x] With the backend stopped, `uv run -m agent` prints one clear line and exits with an error, without calling the model
+- [x] `npm run check` passes
 
 ### Phase 5: dashboard, reading
 

@@ -8,6 +8,7 @@ import httpx
 
 from agent import main as agent
 from agent.api import Backend, ClaimState
+from agent.connection import ModelUnavailable
 
 BACKEND_DOWN = "The backend is not running. Start it with: npm run dev"
 
@@ -48,7 +49,7 @@ def main(arguments: list[str]) -> int:
         for next_id in [claim_id] if claim_id else waiting_claims():
             try:
                 failures += not work(next_id)
-            except httpx.TransportError:
+            except (httpx.TransportError, ModelUnavailable):
                 raise
             except Exception as error:
                 print(f"{next_id}: failed: {error}")
@@ -56,6 +57,12 @@ def main(arguments: list[str]) -> int:
     except httpx.TransportError:
         print(BACKEND_DOWN)
         return 1
+    except ModelUnavailable as error:
+        print(f"Can't connect: {error}. Stopped.")
+        return 1
+    except KeyboardInterrupt:
+        print("Stopped. The unfinished claim is back in the queue.")
+        return 130
     return 1 if failures else 0
 
 

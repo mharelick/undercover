@@ -1,11 +1,11 @@
 # Status
 
-The pilot is being built from [PLAN.md](PLAN.md). Phases 1 to 3 of 6 are done.
+The pilot is being built from [PLAN.md](PLAN.md). Phases 1 to 4 of 6 are done.
 
 ## Built
 
 - `backend/`: the records from `data/` in SQLite, the API, claim states, payments with the sign-off block, and the agent status
-- `agent/`: decides claims with `create_agent` through the API, records each step, and runs from the command line
+- `agent/`: decides claims with `create_agent` through the API, records each step, reports its connection status, and runs from the command line
 - `dashboard/`: the skeleton page that shows whether the backend is up
 - `e2e/`: one test of that page
 

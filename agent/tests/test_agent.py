@@ -150,6 +150,7 @@ def test_agent_calls_only_its_own_operations(
         "GET /api/policies/POL-2001",
         "GET /api/customers/CUS-3001/claim-history",
         "GET /api/policy-wording",
+        "PUT /api/agent-status",
         f"POST {claim_path}/steps",
         f"POST {claim_path}/decision",
         f"POST {claim_path}/payment",

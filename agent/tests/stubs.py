@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.outputs import ChatResult
 
 
 class StubModel(GenericFakeChatModel):
@@ -13,6 +14,21 @@ class StubModel(GenericFakeChatModel):
 
     def bind_tools(self, tools: Any, **kwargs: Any) -> "StubModel":
         return self
+
+
+class FailingModel(StubModel):
+    """A chat model whose every call raises the error it is given."""
+
+    error: BaseException
+
+    def _generate(
+        self, messages: list[BaseMessage], *args: Any, **kwargs: Any
+    ) -> ChatResult:
+        raise self.error
+
+
+def failing(error: BaseException) -> FailingModel:
+    return FailingModel(messages=iter([]), error=error)
 
 
 def tool_call(name: str, **arguments: Any) -> AIMessage:
