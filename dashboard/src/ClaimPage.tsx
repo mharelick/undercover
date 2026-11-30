@@ -4,6 +4,7 @@ import { FiledClaim } from "./FiledClaim";
 import { HistoryPanel } from "./HistoryPanel";
 import { Loading } from "./Loading";
 import { PolicyPanel } from "./PolicyPanel";
+import { SignOff } from "./SignOff";
 import { StatusChip } from "./StatusChip";
 import { StepsPanel } from "./StepsPanel";
 import { useApi } from "./useApi";
@@ -24,6 +25,10 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
       <div className="columns">
         <div>
           <DecisionPanel detail={data} />
+          <SignOff
+            claimId={claim.claim_id}
+            awaiting={data.status === "awaiting_signoff"}
+          />
           <StepsPanel steps={data.steps} />
           <PolicyPanel policyId={claim.policy_id} />
           <HistoryPanel customerId={claim.customer_id} />

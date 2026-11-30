@@ -137,3 +137,66 @@ describe("instructions", () => {
     expect(await screen.findByText("Claims queue")).toBeDefined();
   });
 });
+
+describe("sign-off", () => {
+  const awaiting = {
+    ...DETAIL,
+    status: "awaiting_signoff",
+    decision: {
+      outcome: "approve",
+      payout: 1250,
+      explanation: "The wording covers this.",
+      policy_section: 3,
+    },
+  };
+  const path = "/api/claims/CLM-1001/sign-off";
+
+  async function chooseAndSign() {
+    const button = await screen.findByRole("button", {
+      name: "Sign off and pay",
+    });
+    expect(button.hasAttribute("disabled")).toBe(true);
+    await screen.findByRole("option", { name: "Dana Whitfield" });
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "HND-01" },
+    });
+    fireEvent.click(button);
+  }
+
+  it("sends the chosen handler", async () => {
+    await openClaim({ "/api/claims/CLM-1001": awaiting, [path]: awaiting });
+    await chooseAndSign();
+    expect(fetch).toHaveBeenCalledWith(
+      path,
+      expect.objectContaining({ body: '{"handler_id":"HND-01"}' }),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows why a sign-off was refused", async () => {
+    await openClaim({ "/api/claims/CLM-1001": awaiting });
+    const answer = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      input === path
+        ? Promise.resolve(
+            Response.json({ detail: "Not waiting" }, { status: 409 }),
+          )
+        : (answer?.(input, init) ?? Promise.reject(new Error("no stub"))),
+    );
+    await chooseAndSign();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Not waiting");
+  });
+
+  it("names the handler who signed off", async () => {
+    const signed = {
+      ...awaiting,
+      status: "decided",
+      paid_amount: 1250,
+      signed_off_by: "HND-01",
+    };
+    await openClaim({ "/api/claims/CLM-1001": signed });
+    expect(await screen.findByText("Dana Whitfield")).toBeDefined();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});

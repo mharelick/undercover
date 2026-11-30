@@ -86,6 +86,13 @@ export const claimHistory = z.object({
   ),
 });
 
+export const handlerList = z.array(
+  z.object({ handler_id: z.string(), name: z.string(), role: z.string() }),
+);
+
+const refusal = z.object({ detail: z.string() });
+const REFUSAL_CODES = new Set([404, 409, 422]);
+
 export const textDocument = z.object({ text: z.string() });
 
 export const agentStatus = z.object({
@@ -101,11 +108,25 @@ export type Decision = z.infer<typeof decision>;
 export async function request<Schema extends z.ZodType>(
   path: string,
   schema: Schema,
+  init?: RequestInit,
 ): Promise<z.output<Schema>> {
-  const response = await fetch(`/api${path}`).catch(() => null);
-  if (!response?.ok) throw new Error(NOT_RESPONDING);
+  const response = await fetch(`/api${path}`, init).catch(() => null);
+  if (!response) throw new Error(NOT_RESPONDING);
   const body: unknown = await response.json().catch(() => null);
+  if (REFUSAL_CODES.has(response.status)) {
+    const refused = refusal.safeParse(body);
+    throw new Error(refused.success ? refused.data.detail : UNEXPECTED);
+  }
+  if (!response.ok) throw new Error(NOT_RESPONDING);
   const parsed = schema.safeParse(body);
   if (!parsed.success) throw new Error(UNEXPECTED);
   return parsed.data;
+}
+
+export async function signOff(claimId: string, handlerId: string) {
+  await request(`/claims/${claimId}/sign-off`, claimDetail, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ handler_id: handlerId }),
+  });
 }

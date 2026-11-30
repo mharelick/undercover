@@ -200,11 +200,11 @@ Playwright runs its own backend and dashboard on separate ports with its own dat
 
 Files: `dashboard/src/`, `e2e/`, `docs/STATUS.md`, `README` notes if needed.
 
-- [ ] An end-to-end test signs off a claim over $1,000 and sees it paid and `decided`
-- [ ] A refused sign-off shows its reason on the page
-- [ ] [STATUS.md](STATUS.md) lists what is built and every command, including both agent commands and the reset
-- [ ] `uv run -m backend.reset` then `npm run dev` gives a clean queue
-- [ ] `npm run check` passes
+- [x] An end-to-end test signs off a claim over $1,000 and sees it paid and `decided`
+- [x] A refused sign-off shows its reason on the page
+- [x] [STATUS.md](STATUS.md) lists what is built and every command, including both agent commands and the reset
+- [x] `uv run -m backend.reset` then `npm run dev` gives a clean queue
+- [x] `npm run check` passes
 
 ## Live check (you run this)
 

@@ -1,5 +1,6 @@
 import type { ClaimDetail } from "./api";
 import { money, OUTCOME_LABELS } from "./format";
+import { HandlerName } from "./HandlerName";
 
 function paymentText({ status, decision, paid_amount }: ClaimDetail): string {
   if (paid_amount !== null) return `Paid ${money(paid_amount)}`;
@@ -27,7 +28,9 @@ export function DecisionPanel({ detail }: Readonly<{ detail: ClaimDetail }>) {
             {signed_off_by && (
               <>
                 <dt>Signed off by</dt>
-                <dd className="mono">{signed_off_by}</dd>
+                <dd>
+                  <HandlerName handlerId={signed_off_by} />
+                </dd>
               </>
             )}
           </dl>

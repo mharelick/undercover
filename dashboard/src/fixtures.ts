@@ -72,6 +72,9 @@ export const RESPONSES: Record<string, unknown> = {
   "/api/claims/CLM-1001": DETAIL,
   "/api/policies/POL-2001": POLICY,
   "/api/customers/CUS-3001/claim-history": HISTORY,
+  "/api/handlers": [
+    { handler_id: "HND-01", name: "Dana Whitfield", role: "Handler" },
+  ],
   "/api/instructions": {
     text: "You are the agent.\n\n## How to decide\n\n- approve\n- refer\n",
   },

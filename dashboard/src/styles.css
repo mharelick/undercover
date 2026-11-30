@@ -7,6 +7,7 @@
   --cerulean: #118ab2;
   --deep-red: #b00020;
   --midnight: #073b4c;
+  --mist: #cdd8db;
   --white: #ffffff;
   --page: #f0f4f5;
   --panel: #ffffff;
@@ -111,6 +112,23 @@ button.link {
   gap: 0 16px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   align-items: start;
+}
+
+button.primary:disabled {
+  cursor: default;
+  background: var(--mist);
+}
+
+select {
+  background: var(--page);
+  color: var(--ink);
+}
+
+.sign-off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .reading {
