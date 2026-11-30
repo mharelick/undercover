@@ -24,10 +24,23 @@ Our goal is to handle claims straight through, as accurately as our handlers do.
 - What the agent is doing on a claim while it works, step by step.
 - The agent's instructions, read only.
 
+## When the agent can't start or connect
+
+The agent does the main work of the pilot, so the team must see at once when it isn't working.
+
+- The dashboard has an agent status field in its title row, where it can't be confused with other fields.
+- When the agent is connected and working, the field says "Connected".
+- Otherwise, the field says "Can't connect" in white text on a red background.
+- "Can't connect" is an obvious alert on the dashboard, not a popup.
+- Stopping or starting the agent doesn't change the status.
+- The status changes to "Can't connect" when the agent can't use the model, for example because of a network error, a rejected key, a model that is wrong or unavailable, or no tokens or credit left. It changes back to "Connected" when a connection next succeeds.
+- A short message beside "Can't connect" gives the reason, such as "No credit left".
+
 ## Rules
 
 - A payout over $1,000 needs a handler's sign-off. The agent can approve such a claim, but the payment waits until a handler signs off. The system must block the payment until then, even if the agent tries to pay.
 - Decisions follow the policy wording.
+- If a claim can't be finished, it goes back to its original state.
 - Our handlers' own decisions on these claims are in `data/evals/`. We use them to check the agent's work. The agent must never see them.
 - Amounts are in US dollars.
 

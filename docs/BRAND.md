@@ -14,11 +14,14 @@ From Google Fonts:
 - **Secondary**: Marigold `#FFE27A`, Midnight text
 - **Tertiary**: Coral `#FFB5A0`, Midnight text
 - **Information**: Cerulean `#118AB2`, white text
-- **Highlight or alert**: Raspberry `#EF476F`, white text
+- **Highlight**: Raspberry `#EF476F`, white text
+- **Alert**: Deep Red `#B00020`, white text
 - **Ink on light backgrounds**: Midnight `#073B4C`
 - **Ink on dark backgrounds**: Sea Mist `#CDD8DB`
 
 Use Pale Mint, Marigold and Coral when three things sit side by side, such as a claim's states or chart series. Add Cerulean fourth and Raspberry fifth.
+
+The agent status field sits in the dashboard's title row. "Can't connect" is white text on Deep Red.
 
 ## Surfaces
 

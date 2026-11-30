@@ -42,6 +42,8 @@ p{margin:6px 0}
   <p>Each swatch shows the color with the text color the brand pairs with it. The ratio is the contrast between the two; 4.5 or higher is the usual bar for small text.</p>
   <h2>Accents</h2>
   <div class="grid" id="accents"></div>
+  <h2>Agent status</h2>
+  <div class="font" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px"><b style="font-size:1.3rem">UnderCover</b><span class="chip" style="background:#B00020;color:#FFFFFF;font-size:1.1rem">Can't connect</span></div>
   <h2>Ink and surfaces</h2>
   <div class="grid" id="surfaces"></div>
   <h2>Light and dark mode</h2>
@@ -65,7 +67,7 @@ p{margin:6px 0}
 </main>
 <script>
 const MID="#073B4C", WHITE="#FFFFFF", MIST="#CDD8DB";
-const accents=[["Pale Mint","Primary","#B4F3E2",MID],["Marigold","Secondary","#FFE27A",MID],["Coral","Tertiary","#FFB5A0",MID],["Cerulean","Information","#118AB2",WHITE],["Raspberry","Highlight or alert","#EF476F",WHITE]];
+const accents=[["Pale Mint","Primary","#B4F3E2",MID],["Marigold","Secondary","#FFE27A",MID],["Coral","Tertiary","#FFB5A0",MID],["Cerulean","Information","#118AB2",WHITE],["Raspberry","Highlight","#EF476F",WHITE],["Deep Red","Alert","#B00020",WHITE]];
 const surfaces=[["Midnight","Ink on light","#073B4C",WHITE],["Sea Mist","Ink on dark","#CDD8DB",MID],["Light page","Light mode background","#F0F4F5",MID],["White","Light mode panels","#FFFFFF",MID],["Dark page","Dark mode background","#04232E",MIST],["Black","Dark mode panels","#000000",MIST]];
 function lum(h){const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4);return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];}
 function ratio(a,b){const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return ((x+0.05)/(y+0.05)).toFixed(1);}
