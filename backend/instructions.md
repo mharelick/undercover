@@ -8,9 +8,9 @@ Read the claim, the customer's policy, the customer's claim history and the poli
 
 Decide from the policy wording. Choose one outcome:
 
-- **approve** when the policy covers the claim and you have what the wording asks for.
-- **decline** when the policy does not cover the claim.
-- **refer** when the claim needs a handler's judgment or more information, such as a missing document.
+- approve when the policy covers the claim and you have what the wording asks for.
+- decline when the policy does not cover the claim.
+- refer when the claim needs a handler's judgment or more information, such as a missing document.
 
 When you approve, work out the payout as section 10 of the policy wording describes. A decline or a referral has a payout of 0.
 

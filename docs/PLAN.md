@@ -189,12 +189,12 @@ Files: `dashboard/src/` (API schemas, title row, queue, claim page, instructions
 
 Playwright runs its own backend and dashboard on separate ports with its own database, so tests never change your data.
 
-- [ ] Vitest covers each state, both status values, a stopped backend and a response that fails its schema
-- [ ] An end-to-end test drives one claim through the API and sees its state and steps change on the page
-- [ ] In the browser, with the Playwright MCP server: the queue, a claim page and the instructions look right in light and dark mode, with no console errors
-- [ ] In the browser: "Can't connect" is white on `#B00020` in the title row, with its message
-- [ ] No text is dark on a dark background
-- [ ] `npm run check` passes
+- [x] Vitest covers each state, both status values, a stopped backend and a response that fails its schema
+- [x] An end-to-end test drives one claim through the API and sees its state and steps change on the page
+- [x] In the browser, with the Playwright MCP server: the queue, a claim page and the instructions look right in light and dark mode, with no console errors
+- [x] In the browser: "Can't connect" is white on `#B00020` in the title row, with its message
+- [x] No text is dark on a dark background
+- [x] `npm run check` passes
 
 ### Phase 6: sign-off and handover
 

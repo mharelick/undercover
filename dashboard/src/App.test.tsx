@@ -1,20 +1,139 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { NOT_RESPONDING, UNEXPECTED } from "./api";
 import { App } from "./App";
+import { DETAIL, stubBackend } from "./fixtures";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-it("shows that the backend is up", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}")));
+async function openClaim(changes: Record<string, unknown> = {}) {
+  stubBackend(changes);
   render(<App />);
-  expect(await screen.findByText("Backend: up")).toBeDefined();
+  fireEvent.click(await screen.findByRole("button", { name: "CLM-1001" }));
+}
+
+describe("agent status", () => {
+  it("says Connected", async () => {
+    stubBackend();
+    render(<App />);
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toBe("Connected");
+  });
+
+  it("says why it can't connect", async () => {
+    const down = { connected: false, message: "No credit left" };
+    stubBackend({ "/api/agent-status": down });
+    render(<App />);
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toBe("Can't connect No credit left");
+    expect(status.className).toContain("disconnected");
+  });
+
+  it("says when the backend is not responding", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    render(<App />);
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toBe(`Can't connect ${NOT_RESPONDING}`);
+  });
+
+  it("changes when the status changes", async () => {
+    stubBackend();
+    render(<App />);
+    await screen.findByText("Connected");
+    stubBackend({
+      "/api/agent-status": { connected: false, message: "Network error" },
+    });
+    const changed = await screen.findByText("Network error", undefined, {
+      timeout: 3000,
+    });
+    expect(changed).toBeDefined();
+  });
 });
 
-it("shows that the backend is down", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-  render(<App />);
-  expect(await screen.findByText("Backend: down")).toBeDefined();
+describe("queue", () => {
+  it("shows every state with a label", async () => {
+    stubBackend();
+    render(<App />);
+    await screen.findByText("Claims queue");
+    for (const label of [
+      "Waiting",
+      "In progress",
+      "Waiting for sign-off",
+      "Decided",
+    ]) {
+      expect(screen.getByText(label)).toBeDefined();
+    }
+    expect(screen.getAllByText("$1,250.00")).toHaveLength(4);
+  });
+
+  it("rejects a response that fails its schema", async () => {
+    stubBackend({ "/api/claims": [{ claim_id: 7 }] });
+    render(<App />);
+    expect(await screen.findByText(UNEXPECTED)).toBeDefined();
+  });
+});
+
+describe("claim page", () => {
+  it("shows the claim, policy and history", async () => {
+    await openClaim();
+    expect(await screen.findByText("No decision yet")).toBeDefined();
+    expect(screen.getByText("No steps yet")).toBeDefined();
+    expect(screen.getByText("My flight home was canceled.")).toBeDefined();
+    expect(
+      await screen.findByText("Meridian Air checkout", { exact: false }),
+    ).toBeDefined();
+    expect(
+      await screen.findByText("Bag arrived late", { exact: false }),
+    ).toBeDefined();
+  });
+
+  it.each([
+    ["decided", "approve", 370, 370, "Paid $370.00"],
+    [
+      "awaiting_signoff",
+      "approve",
+      1250,
+      null,
+      "Held until a handler signs off",
+    ],
+    ["in_progress", "approve", 370, null, "Not paid yet"],
+    ["decided", "refer", 0, null, "No payment"],
+  ])(
+    "shows the payment on a %s claim with outcome %s",
+    async (status, outcome, payout, paid, text) => {
+      const decision = {
+        outcome,
+        payout,
+        explanation: "The wording covers this.",
+        policy_section: 3,
+      };
+      const detail = {
+        ...DETAIL,
+        status,
+        decision,
+        paid_amount: paid,
+        steps: [{ label: "Read the claim", detail: "" }],
+      };
+      await openClaim({ "/api/claims/CLM-1001": detail });
+      expect(await screen.findByText(text)).toBeDefined();
+      expect(screen.getByText("The wording covers this.")).toBeDefined();
+      expect(screen.getByText("Read the claim")).toBeDefined();
+    },
+  );
+});
+
+describe("instructions", () => {
+  it("shows them read only", async () => {
+    stubBackend();
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Instructions" }));
+    expect(await screen.findByText("How to decide")).toBeDefined();
+    expect(screen.getByText("refer")).toBeDefined();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Queue" }));
+    expect(await screen.findByText("Claims queue")).toBeDefined();
+  });
 });

@@ -1,0 +1,192 @@
+/* UnderCover's brand: docs/BRAND.md. Chips always put dark text on a light
+   color, or white text on a strong one, in both modes. */
+:root {
+  --mint: #b4f3e2;
+  --marigold: #ffe27a;
+  --coral: #ffb5a0;
+  --cerulean: #118ab2;
+  --deep-red: #b00020;
+  --midnight: #073b4c;
+  --white: #ffffff;
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  color-scheme: light dark;
+  font-family: "Instrument Sans", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #04232e;
+    --panel: #000000;
+    --ink: #cdd8db;
+  }
+}
+
+body {
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 16px;
+  background: var(--page);
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+  margin: 0 0 8px;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.agent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.agent .chip {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.agent .chip span {
+  font-weight: 400;
+  margin-left: 8px;
+}
+
+nav {
+  display: flex;
+  gap: 8px;
+  margin-block: 16px;
+}
+
+button,
+select {
+  font: inherit;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 16px;
+}
+
+button {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button[aria-current="page"],
+button.primary {
+  background: var(--mint);
+  color: var(--midnight);
+}
+
+button.link {
+  background: none;
+  white-space: nowrap;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.columns {
+  display: grid;
+  gap: 0 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+}
+
+.reading {
+  max-width: 70ch;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 12px 8px 0;
+}
+
+.number {
+  text-align: right;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+}
+
+.mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.chip {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.waiting,
+.connected {
+  background: var(--mint);
+  color: var(--midnight);
+}
+
+.in_progress {
+  background: var(--marigold);
+  color: var(--midnight);
+}
+
+.awaiting_signoff {
+  background: var(--coral);
+  color: var(--midnight);
+}
+
+.decided {
+  background: var(--cerulean);
+  color: var(--white);
+}
+
+.disconnected {
+  background: var(--deep-red);
+  color: var(--white);
+  white-space: normal;
+}
