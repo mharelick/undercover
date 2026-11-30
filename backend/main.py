@@ -9,14 +9,19 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from backend.models import (
+    AgentStatus,
     ClaimDetail,
     ClaimHistory,
     ClaimSummary,
+    Decision,
     Document,
     Handler,
+    PaymentRequest,
     Policy,
+    SignOffRequest,
+    Step,
 )
-from backend.store import ClaimStore, NotFound, database_path
+from backend.store import ClaimStore, NotFound, Refused, database_path
 
 INSTRUCTIONS = Path(__file__).with_name("instructions.md")
 
@@ -43,6 +48,12 @@ app = FastAPI(title="UnderCover", lifespan=lifespan)
 def not_found(request: Request, error: NotFound) -> JSONResponse:
     """Answer 404 for an unknown id."""
     return JSONResponse({"detail": str(error)}, status_code=404)
+
+
+@app.exception_handler(Refused)
+def refused(request: Request, error: Refused) -> JSONResponse:
+    """Answer 409 with the rule that does not allow the request."""
+    return JSONResponse({"detail": str(error)}, status_code=409)
 
 
 @app.get("/api/health", operation_id="health")
@@ -91,3 +102,51 @@ def get_instructions() -> Document:
 def list_handlers(store: Store) -> list[Handler]:
     """List the claims handlers."""
     return store.list_handlers()
+
+
+@app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
+def start_claim(claim_id: str, store: Store) -> ClaimDetail:
+    """Start work on a waiting claim."""
+    return store.start_claim(claim_id)
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="record_step")
+def record_step(claim_id: str, step: Step, store: Store) -> ClaimDetail:
+    """Record one step of the agent's work on a claim."""
+    return store.record_step(claim_id, step)
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="record_decision")
+def record_decision(claim_id: str, decision: Decision, store: Store) -> ClaimDetail:
+    """Record the decision on a claim."""
+    return store.record_decision(claim_id, decision)
+
+
+@app.post("/api/claims/{claim_id}/payment", operation_id="pay_claim")
+def pay_claim(claim_id: str, payment: PaymentRequest, store: Store) -> ClaimDetail:
+    """Pay an amount on an approved claim."""
+    return store.pay_claim(claim_id, payment.amount)
+
+
+@app.post("/api/claims/{claim_id}/release", operation_id="release_claim")
+def release_claim(claim_id: str, store: Store) -> ClaimDetail:
+    """Return an unfinished claim to the queue."""
+    return store.release_claim(claim_id)
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(claim_id: str, request: SignOffRequest, store: Store) -> ClaimDetail:
+    """Sign off a payout over the limit and pay it."""
+    return store.sign_off_claim(claim_id, request.handler_id)
+
+
+@app.get("/api/agent-status", operation_id="get_agent_status")
+def get_agent_status(store: Store) -> AgentStatus:
+    """Get whether the agent can use the model."""
+    return store.get_agent_status()
+
+
+@app.put("/api/agent-status", operation_id="set_agent_status")
+def set_agent_status(status: AgentStatus, store: Store) -> AgentStatus:
+    """Set whether the agent can use the model."""
+    return store.set_agent_status(status)

@@ -150,14 +150,14 @@ Files: `backend/models.py`, `backend/store.py`, `backend/reset.py`, `backend/mai
 
 Files: `backend/store.py`, `backend/main.py`, `backend/models.py`, tests.
 
-- [ ] Tests cover every state change in the tables above, and each disallowed one returns 409
-- [ ] Paying an approval of $1,000.00 succeeds; paying $1,000.01 before sign-off returns 409
-- [ ] After sign-off the claim is `decided` and paid once; a second payment returns 409
-- [ ] A wrong payment amount and a payout on a decline are refused
-- [ ] Releasing an unfinished claim leaves it `waiting` with no steps or decision; releasing a finished claim changes nothing
-- [ ] Starting a claim releases any other claim left `in_progress`
-- [ ] `get_agent_status` on a new database returns not connected, "Not connected yet"
-- [ ] `npm run check` passes
+- [x] Tests cover every state change in the tables above, and each disallowed one returns 409
+- [x] Paying an approval of $1,000.00 succeeds; paying $1,000.01 before sign-off returns 409
+- [x] After sign-off the claim is `decided` and paid once; a second payment returns 409
+- [x] A wrong payment amount and a payout on a decline are refused
+- [x] Releasing an unfinished claim leaves it `waiting` with no steps or decision; releasing a finished claim changes nothing
+- [x] Starting a claim releases any other claim left `in_progress`
+- [x] `get_agent_status` on a new database returns not connected, "Not connected yet"
+- [x] `npm run check` passes
 
 ### Phase 3: the agent
 

@@ -8,13 +8,16 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from backend.models import (
+    AgentStatus,
     Claim,
     ClaimDetail,
     ClaimHistory,
     ClaimStatus,
     ClaimSummary,
+    Decision,
     Document,
     Handler,
+    Outcome,
     Policy,
     Step,
 )
@@ -42,11 +45,16 @@ CREATE TABLE IF NOT EXISTS policies (policy_id TEXT PRIMARY KEY, record TEXT);
 CREATE TABLE IF NOT EXISTS customers (customer_id TEXT PRIMARY KEY, record TEXT);
 CREATE TABLE IF NOT EXISTS handlers (handler_id TEXT PRIMARY KEY, record TEXT);
 CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS agent_status (connected INTEGER, message TEXT);
 """
 
 
 class NotFound(Exception):
     """There is no record with that id."""
+
+
+class Refused(Exception):
+    """A rule does not allow the request."""
 
 
 def database_path() -> Path:
@@ -111,6 +119,7 @@ class ClaimStore:
             "policy_wording": _read_text("policy_wording.md"),
         }
         db.executemany("INSERT INTO settings VALUES (?, ?)", settings.items())
+        db.execute("INSERT INTO agent_status VALUES (0, 'Not connected yet')")
 
     def list_claims(self) -> list[ClaimSummary]:
         """Return the queue in claim number order."""
@@ -186,3 +195,130 @@ class ClaimStore:
             "SELECT value FROM settings WHERE name = ?", (name,)
         ).fetchone()
         return row["value"]
+
+    def start_claim(self, claim_id: str) -> ClaimDetail:
+        """Take a waiting claim and release any claim left in progress."""
+        with self._transaction() as db:
+            detail = self._claim_detail(db, claim_id)
+            if detail.status != ClaimStatus.WAITING:
+                raise Refused(f"{claim_id} is not waiting")
+            stranded = db.execute(
+                "SELECT claim_id FROM claims WHERE status = ?",
+                (ClaimStatus.IN_PROGRESS,),
+            ).fetchall()
+            for row in stranded:
+                self._release(db, row["claim_id"])
+            self._set_status(db, claim_id, ClaimStatus.IN_PROGRESS)
+            return self._claim_detail(db, claim_id)
+
+    def release_claim(self, claim_id: str) -> ClaimDetail:
+        """Return an unfinished claim to the queue as it was."""
+        with self._transaction() as db:
+            if self._claim_detail(db, claim_id).status == ClaimStatus.IN_PROGRESS:
+                self._release(db, claim_id)
+            return self._claim_detail(db, claim_id)
+
+    def record_step(self, claim_id: str, step: Step) -> ClaimDetail:
+        """Add one step to a claim the agent has started."""
+        with self._transaction() as db:
+            if self._claim_detail(db, claim_id).status == ClaimStatus.WAITING:
+                raise Refused(f"{claim_id} has not been started")
+            db.execute(
+                "INSERT INTO steps (claim_id, label, detail) VALUES (?, ?, ?)",
+                (claim_id, step.label, step.detail),
+            )
+            return self._claim_detail(db, claim_id)
+
+    def record_decision(self, claim_id: str, decision: Decision) -> ClaimDetail:
+        """Save the decision and move the claim on."""
+        with self._transaction() as db:
+            detail = self._claim_detail(db, claim_id)
+            if detail.status != ClaimStatus.IN_PROGRESS:
+                raise Refused(f"{claim_id} is not in progress")
+            if detail.decision is not None:
+                raise Refused(f"{claim_id} already has a decision")
+            approved = decision.outcome == Outcome.APPROVE
+            if approved and decision.payout == 0:
+                raise Refused("An approval needs a payout above $0")
+            if not approved and decision.payout != 0:
+                raise Refused("Only an approval can have a payout")
+            db.execute(
+                "UPDATE claims SET decision = ? WHERE claim_id = ?",
+                (decision.model_dump_json(), claim_id),
+            )
+            if not approved:
+                self._set_status(db, claim_id, ClaimStatus.DECIDED)
+            elif self._needs_signoff(db, decision.payout):
+                self._set_status(db, claim_id, ClaimStatus.AWAITING_SIGNOFF)
+            return self._claim_detail(db, claim_id)
+
+    def pay_claim(self, claim_id: str, amount: float) -> ClaimDetail:
+        """Pay an approved claim that does not need a sign-off."""
+        with self._transaction() as db:
+            detail = self._claim_detail(db, claim_id)
+            decision = detail.decision
+            if detail.paid_amount is not None:
+                raise Refused(f"{claim_id} has already been paid")
+            if decision is None or decision.outcome != Outcome.APPROVE:
+                raise Refused(f"{claim_id} has not been approved")
+            if self._needs_signoff(db, decision.payout):
+                raise Refused("Payment blocked: needs a handler's sign-off")
+            if amount != decision.payout:
+                raise Refused(f"The approved payout is ${decision.payout:,.2f}")
+            self._pay(db, claim_id, amount)
+            return self._claim_detail(db, claim_id)
+
+    def sign_off_claim(self, claim_id: str, handler_id: str) -> ClaimDetail:
+        """Record a handler's sign-off and pay the approved payout."""
+        with self._transaction() as db:
+            detail = self._claim_detail(db, claim_id)
+            handler = db.execute(
+                "SELECT 1 FROM handlers WHERE handler_id = ?", (handler_id,)
+            ).fetchone()
+            if handler is None:
+                raise NotFound(f"No handler {handler_id}")
+            if detail.status != ClaimStatus.AWAITING_SIGNOFF or not detail.decision:
+                raise Refused(f"{claim_id} is not waiting for sign-off")
+            db.execute(
+                "UPDATE claims SET signed_off_by = ? WHERE claim_id = ?",
+                (handler_id, claim_id),
+            )
+            self._pay(db, claim_id, detail.decision.payout)
+            return self._claim_detail(db, claim_id)
+
+    def get_agent_status(self) -> AgentStatus:
+        """Return whether the agent could last use the model."""
+        with self._transaction() as db:
+            row = db.execute("SELECT * FROM agent_status").fetchone()
+        return AgentStatus(**dict(row))
+
+    def set_agent_status(self, status: AgentStatus) -> AgentStatus:
+        """Save the result of the agent's latest model call."""
+        with self._transaction() as db:
+            db.execute(
+                "UPDATE agent_status SET connected = ?, message = ?",
+                (status.connected, status.message),
+            )
+        return status
+
+    def _set_status(
+        self, db: sqlite3.Connection, claim_id: str, status: ClaimStatus
+    ) -> None:
+        db.execute(
+            "UPDATE claims SET status = ? WHERE claim_id = ?", (status, claim_id)
+        )
+
+    def _release(self, db: sqlite3.Connection, claim_id: str) -> None:
+        db.execute("DELETE FROM steps WHERE claim_id = ?", (claim_id,))
+        db.execute("UPDATE claims SET decision = NULL WHERE claim_id = ?", (claim_id,))
+        self._set_status(db, claim_id, ClaimStatus.WAITING)
+
+    def _needs_signoff(self, db: sqlite3.Connection, payout: float) -> bool:
+        limit = float(self._setting(db, "payout_approval_limit"))
+        return payout > limit
+
+    def _pay(self, db: sqlite3.Connection, claim_id: str, amount: float) -> None:
+        db.execute(
+            "UPDATE claims SET paid_amount = ? WHERE claim_id = ?", (amount, claim_id)
+        )
+        self._set_status(db, claim_id, ClaimStatus.DECIDED)
