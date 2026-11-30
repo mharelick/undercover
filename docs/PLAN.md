@@ -1,0 +1,226 @@
+# Plan: the claims pilot
+
+Builds [SPEC.md](SPEC.md) on the skeleton: a backend that holds the claims and enforces the rules, an agent that works the queue from the command line, and a dashboard for the handlers.
+
+## How it fits together
+
+```
+dashboard  --HTTP-->  backend  <--HTTP--  agent  -->  model (OpenRouter)
+                         |
+                       SQLite  <-- data/ (never data/evals/)
+```
+
+- The backend owns every claim's state and every rule. The agent and the dashboard only ask it to act.
+- The agent reaches claims and its instructions only through the API.
+- The dashboard reads the API every 2 seconds, which is enough to follow the agent step by step.
+
+## Design
+
+### Claim states
+
+| State | Meaning | Moves to |
+|---|---|---|
+| `waiting` | In the queue | `in_progress` when the agent starts it |
+| `in_progress` | The agent is working | see below |
+| `awaiting_signoff` | Approved over $1,000, not paid | `decided` when a handler signs off |
+| `decided` | Finished | nothing |
+
+A claim leaves `in_progress` in one of these ways:
+
+| Outcome | Next state | When |
+|---|---|---|
+| Decline or refer | `decided` | The decision is recorded |
+| Approve, over $1,000 | `awaiting_signoff` | The decision is recorded |
+| Approve, $1,000 or less | `decided` | The payment is made |
+| Anything unfinished | `waiting` | The claim is released, and its steps and decision are removed |
+
+The agent releases an unfinished claim when its run ends for any reason, including an error or Ctrl+C. If the process is killed outright, the next claim the agent starts releases the stranded one. This assumes one agent runs at a time, which is true for the pilot.
+
+### Rules the backend enforces
+
+- An approval has a payout above $0. A decline or referral has a payout of $0.
+- A payment must match the approved payout and happens once.
+- A payout over the limit in `data/company.json` cannot be paid until a handler signs off. The payment operation refuses it, whoever calls it.
+- Signing off records the handler and pays the approved payout. The agent has no tool for signing off.
+- A refused request returns status 409 with a plain reason.
+
+Without sign-in, anyone who can reach the backend can sign off. The spec accepts that for the pilot. The backend listens only on this computer.
+
+### API
+
+All paths start with `/api`. Each operation has an `operation_id`, a one-line docstring and no optional inputs.
+
+The documents define only two of these: `health`, which the skeleton has, and the payment operation, which the tech stack describes. The plan derives the rest from the quoted requirement. All names and paths other than `health` are the plan's own.
+
+| Operation | Method and path | Used by | Source |
+|---|---|---|---|
+| `health` | GET `/health` | tests | Defined. [STATUS.md](STATUS.md): "`backend/`: one route, `GET /api/health`" |
+| `list_claims` | GET `/claims` | agent, dashboard | Derived. [SPEC.md](SPEC.md), What the team needs to see: "The queue, with where each claim stands" |
+| `get_claim` | GET `/claims/{claim_id}` | agent, dashboard | Derived. [SPEC.md](SPEC.md), What the team needs to see: "Each claim in full, with the agent's decision and its reasons." |
+| `get_policy` | GET `/policies/{policy_id}` | agent, dashboard | Derived. [SPEC.md](SPEC.md), The pilot: "read the claim, the customer's policy and claim history, and the policy wording" |
+| `get_claim_history` | GET `/customers/{customer_id}/claim-history` | agent, dashboard | Derived. [SPEC.md](SPEC.md), The pilot: "read ... the customer's policy and claim history" |
+| `get_policy_wording` | GET `/policy-wording` | agent | Derived. [SPEC.md](SPEC.md), The pilot: "read ... the policy wording". Serving it through the API is the plan's choice |
+| `get_instructions` | GET `/instructions` | agent, dashboard | Derived. [TECH_STACK.md](TECH_STACK.md): the agent "reaches claims and its instructions only through the backend's API" |
+| `list_handlers` | GET `/handlers` | dashboard | Derived. [SPEC.md](SPEC.md), Rules: "A payout over $1,000 needs a handler's sign-off." With no sign-in, the handler is chosen from a list |
+| `start_claim` | POST `/claims/{claim_id}/start` | agent | Derived. [SPEC.md](SPEC.md), What the team needs to see: "waiting, in progress, waiting for sign-off or decided" |
+| `record_step` | POST `/claims/{claim_id}/steps` | agent | Derived. [SPEC.md](SPEC.md), What the team needs to see: "What the agent is doing on a claim while it works, step by step." |
+| `record_decision` | POST `/claims/{claim_id}/decision` | agent | Derived. [SPEC.md](SPEC.md), The pilot: "approve, decline or refer the claim" |
+| `pay_claim` | POST `/claims/{claim_id}/payment` | agent | Defined. [TECH_STACK.md](TECH_STACK.md): "Paying a claim is a separate operation that takes the amount." |
+| `release_claim` | POST `/claims/{claim_id}/release` | agent | Derived. [SPEC.md](SPEC.md), Rules: "If a claim can't be finished, it goes back to its original state." |
+| `sign_off_claim` | POST `/claims/{claim_id}/sign-off` | dashboard | Derived. [SPEC.md](SPEC.md), Rules: "the payment waits until a handler signs off" |
+| `get_agent_status` | GET `/agent-status` | dashboard | Derived. [SPEC.md](SPEC.md), When the agent can't start or connect: "The dashboard has an agent status field in its title row" |
+| `set_agent_status` | PUT `/agent-status` | agent | Derived. [SPEC.md](SPEC.md), When the agent can't start or connect: "The status changes to "Can't connect" when the agent can't use the model" |
+
+`get_claim` returns the claim as filed, its state, the decision, the payment, the sign-off and the steps. The claim history returns only the customer's name, start date and earlier claims, so the agent gets no contact details.
+
+### Data
+
+- SQLite file `backend/undercover.db`, created from `data/` when missing and ignored by git. `UNDERCOVER_DB` points to another file for tests.
+- `uv run -m backend.reset` starts over.
+- The loader reads a fixed list of files: claims, policies, customers, handlers, company settings and the policy wording. It never reads `data/evals/`, `data/security/` or the claims manual.
+- Money is in dollars, rounded to cents before it is stored or compared.
+- Uses Python's `sqlite3`. A few tables do not need an ORM.
+
+### The agent
+
+- `create_agent` with six tools: read the claim, read the policy, read the claim history, read the policy wording, record the decision, pay the claim.
+- Its instructions are in `backend/instructions.md`, served by the API and shown read only on the dashboard. They are written from the spec and the policy wording only: approve, decline or refer; refer when a claim needs judgment or more information; work out the payout as section 10 says; explain in two or three sentences and name the section; pay every approval.
+- A decision holds the outcome, the payout, the explanation and the policy section number (1 to 12).
+- The agent adds a step for each tool it uses, in plain words, such as "Read the policy" or "Payment blocked: needs a handler's sign-off".
+- When the backend refuses a tool call, the reason goes back to the model so it can correct itself.
+- Each claim is limited to 12 model calls. A run that ends without finishing the claim releases it.
+- Model settings stay as in the skeleton, with a 2 minute timeout.
+
+Commands, from the repo root with the backend running:
+
+```
+uv run -m agent              # every waiting claim, in claim number order
+uv run -m agent CLM-1001     # one claim
+```
+
+### Agent status and failures
+
+The backend stores the status. Only the result of a model call changes it, so stopping or starting the agent does not. On a new database it reads "Can't connect" with "Not connected yet" until a model call succeeds.
+
+| Problem | Message |
+|---|---|
+| No `OPENROUTER_API_KEY` | No API key |
+| Network error or timeout | Network error |
+| Key rejected (401) | Key rejected |
+| Access refused (403) | Access refused |
+| No credit (402) | No credit left |
+| Rate or daily limit (429) | Usage limit reached |
+| Unknown or unavailable model (404, or 400 naming the model) | Model not available |
+| Provider failure (5xx) | Model service error |
+
+- One piece of agent middleware sets the status after each model call, so this is handled in one place.
+- A problem in the table stops the queue, because no claim can be worked. The claim goes back to `waiting`.
+- Any other error affects one claim: it is released and reported, and the queue continues.
+- If the backend is not running, the agent says so and stops. The dashboard shows "Can't connect" with "Backend not responding".
+- A fixed `.env` takes effect on the next run.
+
+### The dashboard
+
+- Title row: "UnderCover" and the agent status field. "Can't connect" is white on Deep Red with its message beside it. "Connected" is Midnight on Pale Mint.
+- Queue: every claim with its type, amount and state.
+- Claim page: the story, items, documents, policy and claim history; the agent's decision, explanation and policy section; the payment; and the steps as they arrive.
+- Sign-off: on a claim awaiting it, choose a handler and select "Sign off and pay".
+- Instructions page: read only.
+- State colors, each with a text label: waiting Pale Mint, in progress Marigold, awaiting sign-off Coral, decided Cerulean.
+- Fonts, surfaces, light and dark mode and tone as in [BRAND.md](BRAND.md).
+- Every API response is checked with Zod, and the types come from the schemas. Adds `zod` to `package.json`.
+
+## Phases
+
+Tests use a stub model. After each phase: update [STATUS.md](STATUS.md), tick the boxes and commit.
+
+### Phase 1: records and read API
+
+Files: `backend/models.py`, `backend/store.py`, `backend/reset.py`, `backend/main.py`, `backend/instructions.md`, `.gitignore`, tests.
+
+- [ ] `uv run -m backend.reset` creates the database with 25 waiting claims
+- [ ] A test shows the loader opens only the listed files, none in `data/evals/` or `data/security/`
+- [ ] A test shows GET `/api/claims` returns 25 claims in claim number order, and one call to the running backend gives the same
+- [ ] A test shows GET `/api/claims/CLM-1001` returns the claim and an unknown id returns 404, and one call to the running backend gives the same
+- [ ] The claim history response has no email, phone, address or date of birth
+- [ ] A test shows every operation has an `operation_id` and a one-line description, and no input is optional
+- [ ] `npm run check` passes
+
+### Phase 2: claim states, payments and agent status
+
+Files: `backend/store.py`, `backend/main.py`, `backend/models.py`, tests.
+
+- [ ] Tests cover every state change in the tables above, and each disallowed one returns 409
+- [ ] Paying an approval of $1,000.00 succeeds; paying $1,000.01 before sign-off returns 409
+- [ ] After sign-off the claim is `decided` and paid once; a second payment returns 409
+- [ ] A wrong payment amount and a payout on a decline are refused
+- [ ] Releasing an unfinished claim leaves it `waiting` with no steps or decision; releasing a finished claim changes nothing
+- [ ] Starting a claim releases any other claim left `in_progress`
+- [ ] `get_agent_status` on a new database returns not connected, "Not connected yet"
+- [ ] `npm run check` passes
+
+### Phase 3: the agent
+
+Files: `agent/api.py`, `agent/tools.py`, `agent/main.py`, `agent/__main__.py`, tests. Removes the health check tool.
+
+- [ ] With a stub model, an approval of $1,000 or less ends `decided` and paid
+- [ ] With a stub model, an approval over $1,000 ends `awaiting_signoff`, and its payment attempt is refused and shown as a step
+- [ ] With a stub model, decline and refer end `decided` with no payment
+- [ ] A run that records no decision, or approves without paying, leaves the claim `waiting`
+- [ ] The queue run takes waiting claims in order and skips the rest
+- [ ] The only paths the agent calls are the API operations listed for it, never sign-off
+- [ ] `npm run check` passes
+
+### Phase 4: connection status and failures
+
+Files: `agent/connection.py`, `agent/main.py`, `agent/__main__.py`, tests.
+
+- [ ] A test raises each problem in the failure table from a stub model and gets that message in the status
+- [ ] A successful model call afterwards sets "Connected"
+- [ ] A connection problem releases the claim and stops the queue; another error releases it and moves on
+- [ ] A KeyboardInterrupt during a run releases the claim
+- [ ] With the key removed, a test run reports "No API key" without a traceback
+- [ ] With the backend stopped, `uv run -m agent` prints one clear line and exits with an error, without calling the model
+- [ ] `npm run check` passes
+
+### Phase 5: dashboard, reading
+
+Files: `dashboard/src/` (API schemas, title row, queue, claim page, instructions, styles), `dashboard/index.html`, `dashboard/vite.config.ts`, `playwright.config.ts`, `e2e/`, `package.json`, tests.
+
+Playwright runs its own backend and dashboard on separate ports with its own database, so tests never change your data.
+
+- [ ] Vitest covers each state, both status values, a stopped backend and a response that fails its schema
+- [ ] An end-to-end test drives one claim through the API and sees its state and steps change on the page
+- [ ] In the browser, with the Playwright MCP server: the queue, a claim page and the instructions look right in light and dark mode, with no console errors
+- [ ] In the browser: "Can't connect" is white on `#B00020` in the title row, with its message
+- [ ] No text is dark on a dark background
+- [ ] `npm run check` passes
+
+### Phase 6: sign-off and handover
+
+Files: `dashboard/src/`, `e2e/`, `docs/STATUS.md`, `README` notes if needed.
+
+- [ ] An end-to-end test signs off a claim over $1,000 and sees it paid and `decided`
+- [ ] A refused sign-off shows its reason on the page
+- [ ] [STATUS.md](STATUS.md) lists what is built and every command, including both agent commands and the reset
+- [ ] `uv run -m backend.reset` then `npm run dev` gives a clean queue
+- [ ] `npm run check` passes
+
+## Live check (you run this)
+
+Real model calls cost money, so the build never makes them. When the build is done:
+
+1. `uv run -m backend.reset`, then `npm run dev`.
+2. In a second terminal, `uv run -m agent CLM-1001`. Watch the steps; the status should read "Connected".
+3. `uv run -m agent` for the rest of the queue.
+4. Sign off a claim that is waiting for it.
+5. Set `MODEL_NAME` to a name that does not exist, run one waiting claim, and check for "Model not available". Then restore it.
+
+## Not in the pilot
+
+- Scoring the agent against `data/evals/`
+- The claims manual
+- Sign-in, real payments and customer messages
+- A handler rejecting or changing a decision, or acting on a referral
+- Starting the agent from the dashboard
+- Running several agents at once
