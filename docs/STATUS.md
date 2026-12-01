@@ -33,4 +33,4 @@ The database is `backend/undercover.db`. The agent's instructions are in `backen
 - A model failure that is retried shows only after the second retry.
 - With no sign-in, anyone using the dashboard can sign off as any handler.
 - The backend accepts a payout larger than the amount claimed.
-- On this Mac, a local `ruff.toml`, not in git, skips one community contribution so `npm run check` passes.
+- `ruff.toml` skips one community contribution so `npm run check` passes. Remove it once that is fixed in Ed's repo.
