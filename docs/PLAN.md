@@ -294,6 +294,44 @@ Files: `dashboard/src/` (address reading, app, queue, styles, tests), `e2e/`, `d
 - [x] In the browser: the links look as the buttons did, in light and dark mode, with no console errors on known addresses
 - [x] `npm run check` passes
 
+## Regression check
+
+A regression check confirms that a change has not broken anything that worked before. It covers the whole product, not only the part that changed.
+
+**Work is not finished until this check succeeds.** If any item fails, fix it and run the whole check again. An item that cannot be checked counts as not passed, and is reported.
+
+Run it after any change to the product, before calling the work finished. It never calls a real model.
+
+### 1. Automated tests
+
+- `npm run check` passes: format, lint and type checks, Python tests, dashboard tests and Playwright tests.
+
+### 2. Browser pass
+
+Use the Playwright MCP server, a temporary database named by `UNDERCOVER_DB`, and API calls or a stand-in model to put claims in each state. Your own database is not touched.
+
+In both light and dark mode, view:
+
+- The queue, with claims waiting, in progress, waiting for sign-off and decided
+- A claim with its story, documents, policy and claim history
+- An approved, a declined and a referred decision, and the steps arriving during a run
+- Sign-off: choosing a handler, paying, and a refused sign-off
+- The instructions
+- The agent status: Disconnected, Connected and Can't connect
+- A stopped backend, and recovery when it returns
+- Page addresses: back, forward, reload, and an unknown claim
+
+It succeeds when each item behaves as [SPEC.md](SPEC.md) and [BRAND.md](BRAND.md) describe, all text is easy to read, and the console shows no errors while the backend is up. An unknown claim and a refused sign-off are expected to log their refused request.
+
+White text on Cerulean is accepted, although its contrast is below 4.5.
+
+### 3. Commands
+
+- `uv run -m backend.reset` resets the temporary database.
+- `npm run dev` starts, restarts after a change to a backend file, and stops with Ctrl+C while the dashboard is open.
+
+The check does not replace the live check below, which is the only test with a real model.
+
 ## Live check (you run this)
 
 Real model calls cost money, so the build never makes them. When the build is done:
