@@ -24,6 +24,21 @@ Our goal is to handle claims straight through, as accurately as our handlers do.
 - What the agent is doing on a claim while it works, step by step.
 - The agent's instructions, read only.
 
+## Moving between pages
+
+- The queue, each claim and the instructions each have their own address.
+- Reloading keeps the same page.
+- The browser's back button returns to the page the person saw before.
+- The browser's forward button only reverses a back. If the person hasn't gone back, forward does nothing.
+- Back and forward never move to the next claim in the queue, and never change a claim.
+
+For example:
+
+1. The person opens the queue and sees the queue.
+2. They select CLM-1001 and see CLM-1001.
+3. They press back and see the queue.
+4. They press forward and see CLM-1001 again.
+
 ## When the agent can't start or connect
 
 The agent does the main work of the pilot, so the team must see at once when it isn't working.

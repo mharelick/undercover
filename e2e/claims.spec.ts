@@ -7,7 +7,7 @@ test("a claim's state and steps change on the page", async ({
 }) => {
   const claim = "/api/claims/CLM-1001";
   await page.goto("/");
-  await page.getByRole("button", { name: "CLM-1001" }).click();
+  await page.getByRole("link", { name: "CLM-1001" }).click();
   const heading = page.getByRole("heading", { level: 2 });
   await expect(heading).toContainText("Waiting");
 
@@ -79,7 +79,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("the instructions can be read but not edited", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Instructions" }).click();
+  await page.getByRole("link", { name: "Instructions" }).click();
   await expect(
     page.getByRole("heading", { name: "Agent instructions" }),
   ).toBeVisible();
@@ -119,7 +119,7 @@ test("a handler signs off a payout over the limit", async ({
   expect(blocked.status()).toBe(409);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "CLM-1003" }).click();
+  await page.getByRole("link", { name: "CLM-1003" }).click();
   await page.getByRole("combobox").selectOption("HND-01");
   await page.getByRole("button", { name: "Sign off and pay" }).click();
 
@@ -143,7 +143,7 @@ test("a refused sign-off shows its reason", async ({ page, request }) => {
   });
 
   await page.goto("/");
-  await page.getByRole("button", { name: "CLM-1007" }).click();
+  await page.getByRole("link", { name: "CLM-1007" }).click();
   await page.getByRole("combobox").selectOption("HND-01");
   await page.getByRole("button", { name: "Sign off and pay" }).click();
 
@@ -159,7 +159,7 @@ test("a new status and step show within half a second", async ({
   const claim = "/api/claims/CLM-1009";
   await request.post(`${claim}/start`);
   await page.goto("/");
-  await page.getByRole("button", { name: "CLM-1009" }).click();
+  await page.getByRole("link", { name: "CLM-1009" }).click();
   await expect(page.getByText("No steps yet")).toBeVisible();
   const status = page.getByRole("banner").getByRole("status");
   const soon = { timeout: 500 };
@@ -203,4 +203,39 @@ test("the page recovers when a cut connection returns", async ({
   } finally {
     await relayed.close();
   }
+});
+
+test("back returns to the queue and forward to the claim", async ({ page }) => {
+  const heading = page.getByRole("heading", { level: 2 });
+  await page.goto("/");
+  await expect(heading).toHaveText("Claims queue");
+  await page.getByRole("link", { name: "CLM-1011" }).click();
+  await expect(heading).toContainText("CLM-1011");
+
+  await page.goBack();
+  await expect(heading).toHaveText("Claims queue");
+
+  await page.goForward();
+  await expect(heading).toContainText("CLM-1011");
+});
+
+test("reloading a claim page stays on it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "CLM-1012" }).click();
+  const heading = page.getByRole("heading", { level: 2 });
+  await expect(heading).toContainText("CLM-1012");
+  await page.reload();
+  await expect(heading).toContainText("CLM-1012");
+});
+
+test("a claim's address opens the claim", async ({ page }) => {
+  await page.goto("/#/claims/CLM-1013");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText(
+    "CLM-1013",
+  );
+});
+
+test("an unknown claim's address says there is none", async ({ page }) => {
+  await page.goto("/#/claims/CLM-9999");
+  await expect(page.getByText("No claim CLM-9999")).toBeVisible();
 });

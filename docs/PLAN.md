@@ -268,6 +268,32 @@ Files: `backend/changes.py`, `backend/store.py`, `backend/main.py`, `backend/mod
 - [x] With the dashboard open, a change to a backend file restarts the backend, and Ctrl+C stops `npm run dev`
 - [x] `npm run check` passes
 
+### Phase 9: a page address for each view
+
+Testing showed that the browser's back button leaves the dashboard instead of returning to the queue, because switching views does not change the address.
+
+Each view gets its own address after `#`, so the browser keeps a history and the server needs no change.
+
+| View | Address |
+|---|---|
+| Queue | `#/` |
+| A claim | `#/claims/CLM-1001` |
+| Instructions | `#/instructions` |
+
+- The address decides which view shows. The buttons become links that change it.
+- An address that matches no view shows the queue. An unknown claim shows the backend's reason.
+- No new package.
+
+Files: `dashboard/src/` (address reading, app, queue, styles, tests), `e2e/`, `docs/STATUS.md`.
+
+- [x] Dashboard tests show each address opens its view, and an unmatched address opens the queue
+- [x] A Playwright test opens the queue, selects a claim, presses back to see the queue, then presses forward to see the same claim again
+- [x] A Playwright test reloads a claim page and stays on it
+- [x] A Playwright test opens a claim's address directly
+- [x] An unknown claim's address shows "No claim CLM-9999"
+- [x] In the browser: the links look as the buttons did, in light and dark mode, with no console errors on known addresses
+- [x] `npm run check` passes
+
 ## Live check (you run this)
 
 Real model calls cost money, so the build never makes them. When the build is done:

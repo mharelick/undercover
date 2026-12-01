@@ -107,18 +107,18 @@ export class FakeEventSource {
   }
 }
 
+function answer(body: unknown): Response {
+  if (body === undefined) return new Response("{}", { status: 404 });
+  // A ready response is copied, so that it can be read more than once.
+  return body instanceof Response ? body.clone() : Response.json(body);
+}
+
 /** Answers fetch from RESPONSES, with any paths replaced. */
 export function stubBackend(changes: Record<string, unknown> = {}) {
   const responses = { ...RESPONSES, ...changes };
   vi.stubGlobal("EventSource", FakeEventSource);
   vi.stubGlobal(
     "fetch",
-    vi.fn((path: string) =>
-      Promise.resolve(
-        path in responses
-          ? Response.json(responses[path])
-          : new Response("{}", { status: 404 }),
-      ),
-    ),
+    vi.fn((path: string) => Promise.resolve(answer(responses[path]))),
   );
 }

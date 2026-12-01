@@ -15,12 +15,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   FakeEventSource.opened.length = 0;
+  window.location.hash = "";
 });
 
 async function openClaim(changes: Record<string, unknown> = {}) {
   stubBackend(changes);
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: "CLM-1001" }));
+  fireEvent.click(await screen.findByRole("link", { name: "CLM-1001" }));
 }
 
 describe("agent status", () => {
@@ -197,11 +198,11 @@ describe("instructions", () => {
   it("shows them read only", async () => {
     stubBackend();
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: "Instructions" }));
+    fireEvent.click(screen.getByRole("link", { name: "Instructions" }));
     expect(await screen.findByText("How to decide")).toBeDefined();
     expect(screen.getByText("refer")).toBeDefined();
     expect(screen.queryByRole("textbox")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Queue" }));
+    fireEvent.click(screen.getByRole("link", { name: "Queue" }));
     expect(await screen.findByText("Claims queue")).toBeDefined();
   });
 });
@@ -266,5 +267,44 @@ describe("sign-off", () => {
     await openClaim({ "/api/claims/CLM-1001": signed });
     expect(await screen.findByText("Dana Whitfield")).toBeDefined();
     expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});
+
+describe("addresses", () => {
+  it.each([
+    ["", "Claims queue"],
+    ["#/", "Claims queue"],
+    ["#/instructions", "Agent instructions"],
+    ["#/claims/CLM-1001", "Claim as filed"],
+    ["#/nothing", "Claims queue"],
+    ["#/claims/", "Claims queue"],
+  ])("opens the view for %s", async (address, heading) => {
+    window.location.hash = address;
+    stubBackend();
+    render(<App />);
+    expect(await screen.findByText(heading)).toBeDefined();
+  });
+
+  it("follows the address as it changes", async () => {
+    stubBackend();
+    render(<App />);
+    await screen.findByText("Claims queue");
+    act(() => {
+      window.location.hash = "#/claims/CLM-1001";
+    });
+    expect(await screen.findByText("Claim as filed")).toBeDefined();
+    const link = screen.getByRole("link", { name: "Queue" });
+    expect(link.getAttribute("href")).toBe("#/");
+  });
+
+  it("shows why an unknown claim cannot be opened", async () => {
+    window.location.hash = "#/claims/CLM-9999";
+    stubBackend({
+      "/api/claims/CLM-9999": new Response('{"detail":"No claim CLM-9999"}', {
+        status: 404,
+      }),
+    });
+    render(<App />);
+    expect(await screen.findByText("No claim CLM-9999")).toBeDefined();
   });
 });

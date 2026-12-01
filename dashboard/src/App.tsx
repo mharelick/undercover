@@ -1,14 +1,11 @@
-import { useState } from "react";
 import { AgentStatusField } from "./AgentStatusField";
 import { ClaimPage } from "./ClaimPage";
 import { Instructions } from "./Instructions";
 import { Queue } from "./Queue";
-
-type View = { page: "queue" } | { page: "instructions" } | { claimId: string };
+import { INSTRUCTIONS_ADDRESS, QUEUE_ADDRESS, useView } from "./route";
 
 export function App() {
-  const [view, setView] = useState<View>({ page: "queue" });
-  const page = "page" in view ? view.page : null;
+  const view = useView();
   return (
     <>
       <header className="title">
@@ -16,35 +13,26 @@ export function App() {
         <AgentStatusField />
       </header>
       <nav>
-        <button
-          type="button"
-          aria-current={page === "queue" ? "page" : undefined}
-          onClick={() => {
-            setView({ page: "queue" });
-          }}
+        <a
+          href={QUEUE_ADDRESS}
+          aria-current={view.page === "queue" ? "page" : undefined}
         >
           Queue
-        </button>
-        <button
-          type="button"
-          aria-current={page === "instructions" ? "page" : undefined}
-          onClick={() => {
-            setView({ page: "instructions" });
-          }}
+        </a>
+        <a
+          href={INSTRUCTIONS_ADDRESS}
+          aria-current={view.page === "instructions" ? "page" : undefined}
         >
           Instructions
-        </button>
+        </a>
       </nav>
       <main>
-        {"claimId" in view && <ClaimPage claimId={view.claimId} />}
-        {page === "queue" && (
-          <Queue
-            onOpen={(claimId) => {
-              setView({ claimId });
-            }}
-          />
+        {view.page === "claim" && (
+          // The key starts a fresh page for each claim.
+          <ClaimPage key={view.claimId} claimId={view.claimId} />
         )}
-        {page === "instructions" && <Instructions />}
+        {view.page === "queue" && <Queue />}
+        {view.page === "instructions" && <Instructions />}
       </main>
     </>
   );

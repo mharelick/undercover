@@ -1,12 +1,11 @@
 import { claimList } from "./api";
 import { money, words } from "./format";
 import { Loading } from "./Loading";
+import { claimAddress } from "./route";
 import { StatusChip } from "./StatusChip";
 import { useApi } from "./useApi";
 
-export function Queue({
-  onOpen,
-}: Readonly<{ onOpen: (claimId: string) => void }>) {
+export function Queue() {
   const { data, error } = useApi("/claims", claimList);
   if (!data) return <Loading error={error} />;
   return (
@@ -27,15 +26,9 @@ export function Queue({
             {data.map((claim) => (
               <tr key={claim.claim_id}>
                 <td>
-                  <button
-                    type="button"
-                    className="link mono"
-                    onClick={() => {
-                      onOpen(claim.claim_id);
-                    }}
-                  >
+                  <a className="link mono" href={claimAddress(claim.claim_id)}>
                     {claim.claim_id}
-                  </button>
+                  </a>
                 </td>
                 <td>{words(claim.claim_type)}</td>
                 <td>{claim.summary}</td>

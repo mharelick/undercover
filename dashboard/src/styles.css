@@ -73,31 +73,36 @@ nav {
 }
 
 button,
-select {
+select,
+nav a {
   font: inherit;
   border: 0;
   border-radius: 999px;
   padding: 6px 16px;
 }
 
-button {
+button,
+nav a {
   background: var(--panel);
   color: var(--ink);
   font-weight: 600;
   cursor: pointer;
 }
 
-button[aria-current="page"],
+nav a[aria-current="page"],
 button.primary {
   background: var(--mint);
   color: var(--midnight);
 }
 
-button.link {
-  background: none;
+nav a {
+  text-decoration: none;
+}
+
+a.link {
+  color: var(--ink);
+  font-weight: 600;
   white-space: nowrap;
-  padding: 0;
-  text-decoration: underline;
 }
 
 .panel {
