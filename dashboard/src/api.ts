@@ -93,6 +93,8 @@ export const handlerList = z.array(
 const refusal = z.object({ detail: z.string() });
 const REFUSAL_CODES = new Set([404, 409, 422]);
 
+export const changeNotice = z.object({ change: z.number() });
+
 export const textDocument = z.object({ text: z.string() });
 
 export const agentStatus = z.object({

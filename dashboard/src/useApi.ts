@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 import { request } from "./api";
-
-export const REFRESH_MILLISECONDS = 2000;
+import { onChange, RETRY_MILLISECONDS } from "./changes";
 
 interface Result<Data> {
   path: string;
@@ -10,33 +9,44 @@ interface Result<Data> {
   error?: string;
 }
 
-/** Reads a path now and every 2 seconds. The schema must not change. */
+/** Reads a path now and after each change. The schema must not change. */
 export function useApi<Schema extends z.ZodType>(path: string, schema: Schema) {
   const [result, setResult] = useState<Result<z.output<Schema>>>({ path });
 
   useEffect(() => {
     let stopped = false;
-    let timer: number | undefined;
+    let retry: number | undefined;
+    let asked = 0;
+    let answered = 0;
+
+    // An older answer that arrives late is dropped.
+    function isNews(question: number) {
+      if (stopped || question < answered) return false;
+      answered = question;
+      window.clearTimeout(retry);
+      return true;
+    }
 
     async function refresh() {
+      const question = ++asked;
       try {
         const data = await request(path, schema);
-        if (!stopped) setResult({ path, data });
+        if (isNews(question)) setResult({ path, data });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        if (!stopped) {
+        if (isNews(question)) {
           setResult((last) => ({ ...last, path, error: message }));
+          retry = window.setTimeout(() => void refresh(), RETRY_MILLISECONDS);
         }
-      }
-      if (!stopped) {
-        timer = window.setTimeout(() => void refresh(), REFRESH_MILLISECONDS);
       }
     }
 
     void refresh();
+    const stopWatching = onChange(() => void refresh());
     return () => {
       stopped = true;
-      window.clearTimeout(timer);
+      window.clearTimeout(retry);
+      stopWatching();
     };
   }, [path, schema]);
 

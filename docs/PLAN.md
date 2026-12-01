@@ -12,7 +12,7 @@ dashboard  --HTTP-->  backend  <--HTTP--  agent  -->  model (OpenRouter)
 
 - The backend owns every claim's state and every rule. The agent and the dashboard only ask it to act.
 - The agent reaches claims and its instructions only through the API.
-- The dashboard reads the API every 2 seconds, which is enough to follow the agent step by step.
+- The backend tells the dashboard when something changes, and the dashboard reads it again at once. Phase 8 replaces reading every 2 seconds.
 
 ## Design
 
@@ -69,6 +69,7 @@ The documents define only two of these: `health`, which the skeleton has, and th
 | `release_claim` | POST `/claims/{claim_id}/release` | agent | Derived. [SPEC.md](SPEC.md), Rules: "If a claim can't be finished, it goes back to its original state." |
 | `sign_off_claim` | POST `/claims/{claim_id}/sign-off` | dashboard | Derived. [SPEC.md](SPEC.md), Rules: "the payment waits until a handler signs off" |
 | `get_agent_status` | GET `/agent-status` | dashboard | Derived. [SPEC.md](SPEC.md), When the agent can't start or connect: "The dashboard has an agent status field in its title row" |
+| `watch_changes` | GET `/changes` | dashboard | Derived. [SPEC.md](SPEC.md), What the team needs to see: "What the agent is doing on a claim while it works, step by step." Added in phase 8 so changes show at once |
 | `set_agent_status` | PUT `/agent-status` | agent | Derived. [SPEC.md](SPEC.md), When the agent can't start or connect: "The status changes to "Can't connect" when the agent can't use the model" |
 
 `get_claim` returns the claim as filed, its state, the decision, the payment, the sign-off and the steps. The claim history returns only the customer's name, start date and earlier claims, so the agent gets no contact details.
@@ -241,6 +242,30 @@ The database changes shape, so it needs `uv run -m backend.reset`.
 - [x] A Playwright test checks the text and background colors of all three statuses in light and dark mode
 - [x] A Playwright test opens the instructions page, sees the instructions and finds nothing to edit
 - [x] A Playwright test makes the backend's responses fail and sees "Can't connect" with "Backend not responding"
+- [x] `npm run check` passes
+
+### Phase 8: changes show at once
+
+Testing showed claim steps appearing before the status changed to "Connected", because each part of the page was read on its own 2 second timer. The status is known when a model call returns, and the dashboard should show it then.
+
+The backend pushes a notice to the dashboard after every change, using server-sent events: one connection the dashboard holds open. A notice carries only a change number, and the dashboard then reads what it shows through the operations it already uses. This keeps one way of reading data, checked by the same schemas.
+
+- The backend counts changes in memory and each open connection sends the new number within 0.1 seconds. This assumes one backend process, which is true for the pilot.
+- Each connection also watches the database file's time, so a reset made while the backend runs shows on the page.
+- When the backend dies, the Vite proxy would keep the dashboard's connection open, so `dashboard/vite.config.ts` closes it.
+- If the connection drops, the dashboard reads again, which shows "Backend not responding", and retries every 2 seconds. When it reconnects, it reads everything again.
+- An open connection would hold up a backend restart, so `npm run dev` and the browser tests limit the shutdown wait to 1 second.
+- The model's retry and time limits do not change. Retried failures are known only after the second retry, so a hanging network can take about 6 minutes to turn the status red.
+
+Files: `backend/changes.py`, `backend/store.py`, `backend/main.py`, `backend/models.py`, `dashboard/src/` (notices, reading, tests), `dashboard/vite.config.ts`, `e2e/`, `package.json`, `playwright.config.ts`, `docs/STATUS.md`.
+
+- [x] Every operation that changes the database raises the change number; reading and refused requests do not
+- [x] A test of the stream receives a new number after a change
+- [x] A dashboard test shows the page reads again on a notice, and no longer on a 2 second timer
+- [x] A Playwright test sees a new status and a new step on the page within 0.5 seconds of each change
+- [x] A Playwright test cuts the connection, sees "Backend not responding", restores it and sees the page recover
+- [x] In the browser: the queue, a claim page and the status update during a scripted run, with no console errors while the backend is up
+- [x] With the dashboard open, a change to a backend file restarts the backend, and Ctrl+C stops `npm run dev`
 - [x] `npm run check` passes
 
 ## Live check (you run this)

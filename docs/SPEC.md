@@ -36,6 +36,7 @@ The agent does the main work of the pilot, so the team must see at once when it 
 - The status changes to "Can't connect" when the agent can't use the model, for example because of a network error, a rejected key, a model that is wrong or unavailable, or no tokens or credit left. It changes back to "Connected" when a connection next succeeds.
 - "Can't connect" stays after the agent stops, until a connection next succeeds, so the team doesn't miss it.
 - A short message beside "Can't connect" gives the reason, such as "No credit left".
+- The status changes on the dashboard as soon as the result of a model call is known.
 
 ## Rules
 

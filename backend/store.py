@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from backend.changes import counter
 from backend.models import (
     AgentState,
     AgentStatus,
@@ -81,6 +82,8 @@ class ClaimStore:
             connection.execute("BEGIN IMMEDIATE")
             yield connection
             connection.execute("COMMIT")
+            if connection.total_changes:
+                counter.record()
         finally:
             connection.close()
 

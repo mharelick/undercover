@@ -1,13 +1,13 @@
 # Status
 
-The pilot in [PLAN.md](PLAN.md) is built, including phase 7. The tests use a stub model.
+The pilot in [PLAN.md](PLAN.md) is built, including phases 7 and 8. The tests use a stub model.
 
 ## Built
 
 - `backend/`: the records from `data/` in SQLite, the API, claim states, payments with the sign-off block, and the agent status
 - `agent/`: decides claims with `create_agent` through the API, records each step, reports whether it is connected, disconnected or can't connect, and runs from the command line
-- `dashboard/`: the agent status in the title row, the queue, each claim with its decision and steps, sign-off, and the instructions
-- `e2e/`: tests of a claim changing on the page, the agent status in light and dark mode, the instructions, a failing backend and sign-off, on their own ports and database
+- `dashboard/`: the agent status in the title row, the queue, each claim with its decision and steps, sign-off, and the instructions. It reads again as soon as the backend says something changed
+- `e2e/`: tests of a claim changing on the page, the agent status in light and dark mode, the instructions, a failing backend, sign-off, how quickly changes show and recovery from a cut connection, on their own ports and database
 
 ## Commands
 
@@ -29,6 +29,8 @@ The database is `backend/undercover.db`. The agent's instructions are in `backen
 - Run one agent at a time. A claim left in progress by a killed agent is released when the agent next starts a claim.
 - A force-stopped agent can leave the status at "Connected" until the next run or a reset.
 - A database made before phase 7 needs `uv run -m backend.reset`.
+- Keep fewer than six dashboard tabs open in one browser, as each holds a connection open.
+- A model failure that is retried shows only after the second retry.
 - With no sign-in, anyone using the dashboard can sign off as any handler.
 - The backend accepts a payout larger than the amount claimed.
 - On this Mac, a local `ruff.toml`, not in git, skips one community contribution so `npm run check` passes.

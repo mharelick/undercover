@@ -6,8 +6,9 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
+from backend.changes import change_notices
 from backend.models import (
     AgentStatus,
     ClaimDetail,
@@ -150,3 +151,10 @@ def get_agent_status(store: Store) -> AgentStatus:
 def set_agent_status(status: AgentStatus, store: Store) -> AgentStatus:
     """Set the agent's state."""
     return store.set_agent_status(status)
+
+
+@app.get("/api/changes", operation_id="watch_changes")
+async def watch_changes(request: Request) -> StreamingResponse:
+    """Stream a notice each time the data changes."""
+    notices = change_notices(database_path(), request.is_disconnected)
+    return StreamingResponse(notices, media_type="text/event-stream")

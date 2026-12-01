@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { RELAYED_DASHBOARD_URL, startRelayedDashboard } from "./relay";
 
 test("a claim's state and steps change on the page", async ({
   page,
@@ -149,4 +150,57 @@ test("a refused sign-off shows its reason", async ({ page, request }) => {
   await expect(page.getByRole("alert")).toHaveText(
     "CLM-1007 is not waiting for sign-off",
   );
+});
+
+test("a new status and step show within half a second", async ({
+  page,
+  request,
+}) => {
+  const claim = "/api/claims/CLM-1009";
+  await request.post(`${claim}/start`);
+  await page.goto("/");
+  await page.getByRole("button", { name: "CLM-1009" }).click();
+  await expect(page.getByText("No steps yet")).toBeVisible();
+  const status = page.getByRole("banner").getByRole("status");
+  const soon = { timeout: 500 };
+
+  await request.put("/api/agent-status", {
+    data: { state: "connected", message: "" },
+  });
+  await expect(status).toHaveText("Connected", soon);
+  await request.post(`${claim}/steps`, {
+    data: { label: "Read the policy", detail: "" },
+  });
+  await expect(page.getByText("Read the policy")).toBeVisible(soon);
+  await request.put("/api/agent-status", {
+    data: { state: "cant_connect", message: "Key rejected" },
+  });
+  await expect(status).toHaveText("Can't connect Key rejected", soon);
+});
+
+test("the page recovers when a cut connection returns", async ({
+  page,
+  request,
+}) => {
+  const relayed = await startRelayedDashboard();
+  try {
+    await request.put("/api/agent-status", {
+      data: { state: "connected", message: "" },
+    });
+    await page.goto(RELAYED_DASHBOARD_URL);
+    const status = page.getByRole("banner").getByRole("status");
+    await expect(status).toHaveText("Connected");
+
+    relayed.cut();
+    await expect(status).toHaveText("Can't connect Backend not responding");
+
+    // Changed while cut off, so only reading again can show it.
+    await request.put("/api/agent-status", {
+      data: { state: "disconnected", message: "" },
+    });
+    relayed.restore();
+    await expect(status).toHaveText("Disconnected");
+  } finally {
+    await relayed.close();
+  }
 });

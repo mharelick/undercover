@@ -1,12 +1,20 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NOT_RESPONDING, UNEXPECTED } from "./api";
 import { App } from "./App";
-import { DETAIL, stubBackend } from "./fixtures";
+import { DETAIL, FakeEventSource, stubBackend } from "./fixtures";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+  FakeEventSource.opened.length = 0;
 });
 
 async function openClaim(changes: Record<string, unknown> = {}) {
@@ -42,13 +50,14 @@ describe("agent status", () => {
   });
 
   it("says when the backend is not responding", async () => {
+    vi.stubGlobal("EventSource", FakeEventSource);
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     render(<App />);
     const status = await screen.findByRole("status");
     expect(status.textContent).toBe(`Can't connect ${NOT_RESPONDING}`);
   });
 
-  it("changes when the status changes", async () => {
+  it("changes on a notice", async () => {
     stubBackend();
     render(<App />);
     await screen.findByText("Connected");
@@ -58,10 +67,57 @@ describe("agent status", () => {
         message: "Network error",
       },
     });
-    const changed = await screen.findByText("Network error", undefined, {
-      timeout: 3000,
+    act(() => {
+      FakeEventSource.notify();
     });
-    expect(changed).toBeDefined();
+    expect(await screen.findByText("Network error")).toBeDefined();
+  });
+});
+
+async function pass(milliseconds: number) {
+  await act(() => vi.advanceTimersByTimeAsync(milliseconds));
+}
+
+describe("changes", () => {
+  it("reads again on a notice and not on a timer", async () => {
+    vi.useFakeTimers();
+    stubBackend();
+    render(<App />);
+    await pass(0);
+    const reads = vi.mocked(fetch).mock.calls.length;
+    await pass(10_000);
+    expect(fetch).toHaveBeenCalledTimes(reads);
+    act(() => {
+      FakeEventSource.notify();
+    });
+    await pass(0);
+    expect(fetch).toHaveBeenCalledTimes(reads * 2);
+    expect(FakeEventSource.opened).toHaveLength(1);
+  });
+
+  it("reads again and reconnects when the connection drops", async () => {
+    vi.useFakeTimers();
+    stubBackend();
+    render(<App />);
+    await pass(0);
+    const first = FakeEventSource.latest();
+    vi.mocked(fetch).mockRejectedValue(new Error("offline"));
+    act(() => first.onerror?.());
+    await pass(0);
+    expect(screen.getByRole("status").textContent).toContain(NOT_RESPONDING);
+    expect(first.closed).toBe(true);
+    stubBackend();
+    await pass(2000);
+    expect(FakeEventSource.opened).toHaveLength(2);
+    expect(screen.getByRole("status").textContent).toBe("Connected");
+  });
+
+  it("stops watching when the page closes", async () => {
+    stubBackend();
+    const page = render(<App />);
+    await screen.findByText("Connected");
+    page.unmount();
+    expect(FakeEventSource.latest().closed).toBe(true);
   });
 });
 

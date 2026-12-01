@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "uv run -m backend.reset && uv run -m uvicorn backend.main:app --port 8100",
+        "uv run -m backend.reset && uv run -m uvicorn backend.main:app --port 8100 --timeout-graceful-shutdown 1",
       url: `${BACKEND_URL}/api/health`,
       env: { UNDERCOVER_DB: "e2e/e2e.db" },
     },

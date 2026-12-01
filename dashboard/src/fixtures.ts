@@ -80,9 +80,37 @@ export const RESPONSES: Record<string, unknown> = {
   },
 };
 
+/** Stands in for the change notices, which a test sends or drops. */
+export class FakeEventSource {
+  static readonly opened: FakeEventSource[] = [];
+  onmessage: ((event: MessageEvent<string>) => void) | null = null;
+  onerror: (() => void) | null = null;
+  closed = false;
+
+  constructor(readonly url: string) {
+    FakeEventSource.opened.push(this);
+  }
+
+  close() {
+    this.closed = true;
+  }
+
+  static latest() {
+    const source = FakeEventSource.opened.at(-1);
+    if (!source) throw new Error("Nothing is watching for changes");
+    return source;
+  }
+
+  static notify() {
+    const event = new MessageEvent("message", { data: '{"change": 1}' });
+    FakeEventSource.latest().onmessage?.(event);
+  }
+}
+
 /** Answers fetch from RESPONSES, with any paths replaced. */
 export function stubBackend(changes: Record<string, unknown> = {}) {
   const responses = { ...RESPONSES, ...changes };
+  vi.stubGlobal("EventSource", FakeEventSource);
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) =>
