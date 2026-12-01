@@ -56,7 +56,7 @@ class ConnectionStatus(AgentMiddleware):
             problem = connection_problem(error)
             if problem is None:
                 raise
-            self.api.set_agent_status(False, problem)
+            self.api.set_agent_status("cant_connect", problem)
             raise ModelUnavailable(problem) from error
-        self.api.set_agent_status(True, "")
+        self.api.set_agent_status("connected")
         return response

@@ -58,7 +58,7 @@ export function SignOff({ claimId, awaiting }: Readonly<SignOffProps>) {
         </div>
       )}
       {(refused || error) && (
-        <p role="alert" className="chip disconnected">
+        <p role="alert" className="chip alert">
           {refused || error}
         </p>
       )}

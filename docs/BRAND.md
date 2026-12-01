@@ -21,7 +21,7 @@ From Google Fonts:
 
 Use Pale Mint, Marigold and Coral when three things sit side by side, such as a claim's states or chart series. Add Cerulean fourth and Raspberry fifth.
 
-The agent status field sits in the dashboard's title row. "Can't connect" is white text on Deep Red.
+The agent status field sits in the dashboard's title row. "Disconnected" is Midnight text on Sea Mist, "Connected" is Midnight text on Pale Mint, and "Can't connect" is white text on Deep Red.
 
 ## Surfaces
 

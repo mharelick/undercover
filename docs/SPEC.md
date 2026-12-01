@@ -29,11 +29,12 @@ Our goal is to handle claims straight through, as accurately as our handlers do.
 The agent does the main work of the pilot, so the team must see at once when it isn't working.
 
 - The dashboard has an agent status field in its title row, where it can't be confused with other fields.
-- When the agent is connected and working, the field says "Connected".
-- Otherwise, the field says "Can't connect" in white text on a red background.
+- The field says "Disconnected" before the agent's first run, and again after a run ends.
+- While the agent is running and the model is answering, the field says "Connected".
+- When there is a problem, the field says "Can't connect" in white text on a red background. "Can't connect" is used only for problems.
 - "Can't connect" is an obvious alert on the dashboard, not a popup.
-- Stopping or starting the agent doesn't change the status.
 - The status changes to "Can't connect" when the agent can't use the model, for example because of a network error, a rejected key, a model that is wrong or unavailable, or no tokens or credit left. It changes back to "Connected" when a connection next succeeds.
+- "Can't connect" stays after the agent stops, until a connection next succeeds, so the team doesn't miss it.
 - A short message beside "Can't connect" gives the reason, such as "No credit left".
 
 ## Rules

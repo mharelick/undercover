@@ -173,8 +173,16 @@ class SignOffRequest(BaseModel):
     handler_id: str
 
 
-class AgentStatus(BaseModel):
-    """Whether the agent can use the model, and why not."""
+class AgentState(StrEnum):
+    """Whether the agent is running, idle or has a problem."""
 
-    connected: bool
+    DISCONNECTED = "disconnected"
+    CONNECTED = "connected"
+    CANT_CONNECT = "cant_connect"
+
+
+class AgentStatus(BaseModel):
+    """The agent's state, and the reason when it can't connect."""
+
+    state: AgentState
     message: str

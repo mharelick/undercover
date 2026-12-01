@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from backend.models import (
+    AgentState,
     AgentStatus,
     Claim,
     ClaimDetail,
@@ -45,7 +46,7 @@ CREATE TABLE IF NOT EXISTS policies (policy_id TEXT PRIMARY KEY, record TEXT);
 CREATE TABLE IF NOT EXISTS customers (customer_id TEXT PRIMARY KEY, record TEXT);
 CREATE TABLE IF NOT EXISTS handlers (handler_id TEXT PRIMARY KEY, record TEXT);
 CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS agent_status (connected INTEGER, message TEXT);
+CREATE TABLE IF NOT EXISTS agent_status (state TEXT, message TEXT);
 """
 
 
@@ -119,7 +120,9 @@ class ClaimStore:
             "policy_wording": _read_text("policy_wording.md"),
         }
         db.executemany("INSERT INTO settings VALUES (?, ?)", settings.items())
-        db.execute("INSERT INTO agent_status VALUES (0, 'Not connected yet')")
+        db.execute(
+            "INSERT INTO agent_status VALUES (?, '')", (AgentState.DISCONNECTED,)
+        )
 
     def list_claims(self) -> list[ClaimSummary]:
         """Return the queue in claim number order."""
@@ -287,19 +290,26 @@ class ClaimStore:
             return self._claim_detail(db, claim_id)
 
     def get_agent_status(self) -> AgentStatus:
-        """Return whether the agent could last use the model."""
+        """Return the agent's state."""
         with self._transaction() as db:
-            row = db.execute("SELECT * FROM agent_status").fetchone()
-        return AgentStatus(**dict(row))
+            return self._agent_status(db)
 
     def set_agent_status(self, status: AgentStatus) -> AgentStatus:
-        """Save the result of the agent's latest model call."""
+        """Save the agent's state. Disconnecting does not clear a problem."""
         with self._transaction() as db:
+            current = self._agent_status(db)
+            problem = current.state == AgentState.CANT_CONNECT
+            if problem and status.state == AgentState.DISCONNECTED:
+                return current
             db.execute(
-                "UPDATE agent_status SET connected = ?, message = ?",
-                (status.connected, status.message),
+                "UPDATE agent_status SET state = ?, message = ?",
+                (status.state, status.message),
             )
         return status
+
+    def _agent_status(self, db: sqlite3.Connection) -> AgentStatus:
+        row = db.execute("SELECT * FROM agent_status").fetchone()
+        return AgentStatus(**dict(row))
 
     def _set_status(
         self, db: sqlite3.Connection, claim_id: str, status: ClaimStatus

@@ -96,7 +96,7 @@ const REFUSAL_CODES = new Set([404, 409, 422]);
 export const textDocument = z.object({ text: z.string() });
 
 export const agentStatus = z.object({
-  connected: z.boolean(),
+  state: z.enum(["disconnected", "connected", "cant_connect"]),
   message: z.string(),
 });
 
@@ -104,6 +104,7 @@ export type ClaimStatus = z.infer<typeof claimStatus>;
 export type ClaimDetail = z.infer<typeof claimDetail>;
 export type Claim = ClaimDetail["claim"];
 export type Decision = z.infer<typeof decision>;
+export type AgentState = z.infer<typeof agentStatus>["state"];
 
 export async function request<Schema extends z.ZodType>(
   path: string,

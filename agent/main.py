@@ -51,7 +51,7 @@ def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
         try:
             llm = llm or model()
         except ModelUnavailable as error:
-            api.set_agent_status(False, str(error))
+            api.set_agent_status("cant_connect", str(error))
             raise
         claim = api.start_claim(claim_id).claim
         try:

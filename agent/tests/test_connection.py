@@ -6,8 +6,16 @@ from fastapi.testclient import TestClient
 
 from agent import __main__ as cli
 from agent import main
+from agent.api import Backend
 from agent.connection import ModelUnavailable
-from agent.tests.stubs import StubModel, decision_call, failing, stub, tool_call
+from agent.tests.stubs import (
+    Command,
+    StubModel,
+    decision_call,
+    failing,
+    stub,
+    tool_call,
+)
 
 CLAIM = "CLM-1001"
 REQUEST = httpx2.Request("POST", "http://model.test")
@@ -49,15 +57,27 @@ def claim_status(client: TestClient, claim_id: str = CLAIM) -> str:
 def test_connection_problem(client: TestClient, error: Exception, message: str):
     with pytest.raises(ModelUnavailable, match=message):
         main.run(CLAIM, "thread-1", failing(error))
-    assert agent_status(client) == {"connected": False, "message": message}
+    assert agent_status(client) == {"state": "cant_connect", "message": message}
     assert claim_status(client) == "waiting"
+
+
+@pytest.mark.parametrize(("error", "message"), PROBLEMS)
+def test_problem_stays_after_the_command_ends(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    error: Exception,
+    message: str,
+):
+    monkeypatch.setattr(main, "model", lambda: failing(error))
+    assert cli.main([CLAIM]) == 1
+    assert agent_status(client) == {"state": "cant_connect", "message": message}
 
 
 def test_successful_call_sets_connected(client: TestClient):
     with pytest.raises(ModelUnavailable):
         main.run(CLAIM, "thread-1", failing(NO_CREDIT))
     main.run(CLAIM, "thread-1", stub(decision_call("refer", 0)))
-    assert agent_status(client) == {"connected": True, "message": ""}
+    assert agent_status(client) == {"state": "connected", "message": ""}
 
 
 @pytest.mark.parametrize(
@@ -72,7 +92,7 @@ def test_other_error_leaves_the_status(client: TestClient, error: Exception):
     main.run("CLM-1002", "thread-1", stub(decision_call("refer", 0)))
     with pytest.raises(type(error)):
         main.run(CLAIM, "thread-1", failing(error))
-    assert agent_status(client)["connected"]
+    assert agent_status(client)["state"] == "connected"
     assert claim_status(client) == "waiting"
 
 
@@ -94,6 +114,8 @@ def test_connection_problem_stops_the_queue(
     output = capsys.readouterr().out
     assert output.count("working") == 1
     assert "Can't connect: No credit left" in output
+    assert agent_status(client)["message"] == "No credit left"
+    assert agent_status(client)["state"] == "cant_connect"
     assert claim_status(client) == "waiting"
 
 
@@ -107,6 +129,7 @@ def test_other_error_moves_to_the_next_claim(
     output = capsys.readouterr().out
     assert output.count("working") == 25
     assert output.count("failed: bad reply") == 25
+    assert agent_status(client)["state"] == "disconnected"
     assert claim_status(client, "CLM-1025") == "waiting"
 
 
@@ -118,6 +141,7 @@ def test_ctrl_c_releases_the_claim(
     monkeypatch.setattr(main, "model", lambda: failing(KeyboardInterrupt()))
     assert cli.main([]) == 130
     assert "back in the queue" in capsys.readouterr().out
+    assert agent_status(client)["state"] == "disconnected"
     assert claim_status(client) == "waiting"
 
 
@@ -129,7 +153,7 @@ def test_missing_key(
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     assert cli.main([CLAIM]) == 1
     assert "Can't connect: No API key" in capsys.readouterr().out
-    assert agent_status(client) == {"connected": False, "message": "No API key"}
+    assert agent_status(client) == {"state": "cant_connect", "message": "No API key"}
     assert claim_status(client) == "waiting"
 
 
@@ -146,3 +170,46 @@ def test_backend_not_running(
     lines = capsys.readouterr().out.splitlines()
     assert lines[-1] == cli.BACKEND_DOWN
     assert len(lines) == 1 + len(arguments)
+
+
+@pytest.fixture
+def states_during_run(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    states: list[str] = []
+    release = Backend.release_claim
+
+    def recording_release(api: Backend, claim_id: str) -> None:
+        states.append(agent_status(client)["state"])
+        release(api, claim_id)
+
+    monkeypatch.setattr(Backend, "release_claim", recording_release)
+    return states
+
+
+def test_connected_during_a_run_then_disconnected(
+    client: TestClient, command: Command, states_during_run: list[str]
+):
+    command([CLAIM], [decision_call("refer", 0)])
+    assert states_during_run == ["connected"]
+    assert agent_status(client) == {"state": "disconnected", "message": ""}
+
+
+def test_queue_disconnects_only_after_the_last_claim(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    states_during_run: list[str],
+    requests_made: list[str],
+):
+    monkeypatch.setattr(main, "model", lambda: stub(decision_call("refer", 0)))
+    assert cli.main([]) == 0
+    assert states_during_run == ["connected"] * 25
+    assert agent_status(client)["state"] == "disconnected"
+    last_release = "POST /api/claims/CLM-1025/release"
+    after_the_queue = requests_made[requests_made.index(last_release) + 1 :]
+    assert after_the_queue.count("PUT /api/agent-status") == 1
+
+
+def test_successful_run_clears_a_problem(client: TestClient, command: Command):
+    with pytest.raises(ModelUnavailable):
+        main.run(CLAIM, "thread-1", failing(NO_CREDIT))
+    command([CLAIM], [decision_call("refer", 0)])
+    assert agent_status(client) == {"state": "disconnected", "message": ""}

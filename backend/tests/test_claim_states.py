@@ -151,9 +151,28 @@ def test_refused_start_releases_nothing(client: TestClient):
     assert status_of(client, OTHER) == "in_progress"
 
 
-def test_agent_status(client: TestClient):
-    new = client.get("/api/agent-status").json()
-    assert new == {"connected": False, "message": "Not connected yet"}
-    connected = {"connected": True, "message": ""}
-    client.put("/api/agent-status", json=connected)
-    assert client.get("/api/agent-status").json() == connected
+def set_agent(client: TestClient, state: str, message: str = "") -> dict:
+    status = {"state": state, "message": message}
+    return client.put("/api/agent-status", json=status).json()
+
+
+def agent_status(client: TestClient) -> dict:
+    return client.get("/api/agent-status").json()
+
+
+def test_new_agent_status(client: TestClient):
+    assert agent_status(client) == {"state": "disconnected", "message": ""}
+
+
+def test_disconnect_after_a_run(client: TestClient):
+    set_agent(client, "connected")
+    set_agent(client, "disconnected")
+    assert agent_status(client)["state"] == "disconnected"
+
+
+def test_disconnect_keeps_a_problem(client: TestClient):
+    problem = set_agent(client, "cant_connect", "No credit left")
+    assert set_agent(client, "disconnected") == problem
+    assert agent_status(client) == problem
+    set_agent(client, "connected")
+    assert agent_status(client) == {"state": "connected", "message": ""}

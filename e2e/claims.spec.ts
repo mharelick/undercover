@@ -30,21 +30,70 @@ test("a claim's state and steps change on the page", async ({
   await expect(page.getByText("Paid $370.00")).toBeVisible();
 });
 
-test("the agent status is in the title row", async ({ page, request }) => {
-  const title = page.getByRole("banner");
-  await request.put("/api/agent-status", {
-    data: { connected: false, message: "No credit left" },
-  });
-  await page.goto("/");
-  const status = title.getByRole("status");
-  await expect(status).toHaveText("Can't connect No credit left");
-  await expect(status).toHaveCSS("background-color", "rgb(176, 0, 32)");
-  await expect(status).toHaveCSS("color", "rgb(255, 255, 255)");
+const MIDNIGHT = "rgb(7, 59, 76)";
+const STATUSES = [
+  {
+    state: "connected",
+    message: "",
+    text: "Connected",
+    color: MIDNIGHT,
+    background: "rgb(180, 243, 226)",
+  },
+  {
+    state: "disconnected",
+    message: "",
+    text: "Disconnected",
+    color: MIDNIGHT,
+    background: "rgb(205, 216, 219)",
+  },
+  {
+    state: "cant_connect",
+    message: "No credit left",
+    text: "Can't connect No credit left",
+    color: "rgb(255, 255, 255)",
+    background: "rgb(176, 0, 32)",
+  },
+];
 
-  await request.put("/api/agent-status", {
-    data: { connected: true, message: "" },
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the agent status colors in ${colorScheme} mode`, async ({
+    page,
+    request,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    // A problem is cleared only by connecting, so start from there.
+    await request.put("/api/agent-status", {
+      data: { state: "connected", message: "" },
+    });
+    await page.goto("/");
+    const status = page.getByRole("banner").getByRole("status");
+    for (const { state, message, text, color, background } of STATUSES) {
+      await request.put("/api/agent-status", { data: { state, message } });
+      await expect(status).toHaveText(text);
+      await expect(status).toHaveCSS("color", color);
+      await expect(status).toHaveCSS("background-color", background);
+    }
   });
-  await expect(status).toHaveText("Connected");
+}
+
+test("the instructions can be read but not edited", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Instructions" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Agent instructions" }),
+  ).toBeVisible();
+  await expect(page.getByText("You are the UnderCover Agent")).toBeVisible();
+  await expect(
+    page.locator("input, textarea, select, [contenteditable]"),
+  ).toHaveCount(0);
+});
+
+test("a backend that fails shows Can't connect", async ({ page }) => {
+  await page.route("**/api/**", (route) => route.fulfill({ status: 500 }));
+  await page.goto("/");
+  await expect(page.getByRole("banner").getByRole("status")).toHaveText(
+    "Can't connect Backend not responding",
+  );
 });
 
 function approval(payout: number) {

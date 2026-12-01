@@ -142,11 +142,11 @@ def sign_off_claim(claim_id: str, request: SignOffRequest, store: Store) -> Clai
 
 @app.get("/api/agent-status", operation_id="get_agent_status")
 def get_agent_status(store: Store) -> AgentStatus:
-    """Get whether the agent can use the model."""
+    """Get the agent's state."""
     return store.get_agent_status()
 
 
 @app.put("/api/agent-status", operation_id="set_agent_status")
 def set_agent_status(status: AgentStatus, store: Store) -> AgentStatus:
-    """Set whether the agent can use the model."""
+    """Set the agent's state."""
     return store.set_agent_status(status)

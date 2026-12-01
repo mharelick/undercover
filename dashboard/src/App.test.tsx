@@ -23,13 +23,22 @@ describe("agent status", () => {
     expect(status.textContent).toBe("Connected");
   });
 
+  it("says Disconnected, with no reason", async () => {
+    const idle = { state: "disconnected", message: "" };
+    stubBackend({ "/api/agent-status": idle });
+    render(<App />);
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toBe("Disconnected");
+    expect(status.className).toBe("chip disconnected");
+  });
+
   it("says why it can't connect", async () => {
-    const down = { connected: false, message: "No credit left" };
+    const down = { state: "cant_connect", message: "No credit left" };
     stubBackend({ "/api/agent-status": down });
     render(<App />);
     const status = await screen.findByRole("status");
     expect(status.textContent).toBe("Can't connect No credit left");
-    expect(status.className).toContain("disconnected");
+    expect(status.className).toBe("chip cant_connect");
   });
 
   it("says when the backend is not responding", async () => {
@@ -44,7 +53,10 @@ describe("agent status", () => {
     render(<App />);
     await screen.findByText("Connected");
     stubBackend({
-      "/api/agent-status": { connected: false, message: "Network error" },
+      "/api/agent-status": {
+        state: "cant_connect",
+        message: "Network error",
+      },
     });
     const changed = await screen.findByText("Network error", undefined, {
       timeout: 3000,

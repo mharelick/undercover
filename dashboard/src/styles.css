@@ -204,6 +204,12 @@ dd {
 }
 
 .disconnected {
+  background: var(--mist);
+  color: var(--midnight);
+}
+
+.cant_connect,
+.alert {
   background: var(--deep-red);
   color: var(--white);
   white-space: normal;

@@ -67,7 +67,7 @@ const QUEUE = (
 }));
 
 export const RESPONSES: Record<string, unknown> = {
-  "/api/agent-status": { connected: true, message: "" },
+  "/api/agent-status": { state: "connected", message: "" },
   "/api/claims": QUEUE,
   "/api/claims/CLM-1001": DETAIL,
   "/api/policies/POL-2001": POLICY,

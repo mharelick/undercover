@@ -1,4 +1,4 @@
-import type { ClaimStatus, Decision } from "./api";
+import type { AgentState, ClaimStatus, Decision } from "./api";
 
 const dollars = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -15,6 +15,12 @@ export const STATUS_LABELS: Record<ClaimStatus, string> = {
   in_progress: "In progress",
   awaiting_signoff: "Waiting for sign-off",
   decided: "Decided",
+};
+
+export const AGENT_STATE_LABELS: Record<AgentState, string> = {
+  disconnected: "Disconnected",
+  connected: "Connected",
+  cant_connect: "Can't connect",
 };
 
 export const OUTCOME_LABELS: Record<Decision["outcome"], string> = {

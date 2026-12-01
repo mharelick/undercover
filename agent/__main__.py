@@ -39,11 +39,8 @@ def work(claim_id: str) -> bool:
     return state.status != "waiting"
 
 
-def main(arguments: list[str]) -> int:
-    """Work the claim named in the arguments, or every waiting claim."""
-    parser = argparse.ArgumentParser(prog="uv run -m agent")
-    parser.add_argument("claim_id", nargs="?", help="such as CLM-1001")
-    claim_id = parser.parse_args(arguments).claim_id
+def work_claims(claim_id: str | None) -> int:
+    """Work one claim or the whole queue and return the exit code."""
     failures = 0
     try:
         for next_id in [claim_id] if claim_id else waiting_claims():
@@ -54,9 +51,6 @@ def main(arguments: list[str]) -> int:
             except Exception as error:
                 print(f"{next_id}: failed: {error}")
                 failures += 1
-    except httpx.TransportError:
-        print(BACKEND_DOWN)
-        return 1
     except ModelUnavailable as error:
         print(f"Can't connect: {error}. Stopped.")
         return 1
@@ -64,6 +58,26 @@ def main(arguments: list[str]) -> int:
         print("Stopped. The unfinished claim is back in the queue.")
         return 130
     return 1 if failures else 0
+
+
+def disconnect() -> None:
+    """Report that the agent has stopped. A reported problem stays."""
+    with agent.backend() as client:
+        Backend(client).set_agent_status("disconnected")
+
+
+def main(arguments: list[str]) -> int:
+    """Work the claim named in the arguments, or every waiting claim."""
+    parser = argparse.ArgumentParser(prog="uv run -m agent")
+    parser.add_argument("claim_id", nargs="?", help="such as CLM-1001")
+    claim_id = parser.parse_args(arguments).claim_id
+    try:
+        exit_code = work_claims(claim_id)
+        disconnect()
+    except httpx.TransportError:
+        print(BACKEND_DOWN)
+        return 1
+    return exit_code
 
 
 if __name__ == "__main__":

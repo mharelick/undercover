@@ -1,11 +1,12 @@
 """The agent's client for the backend's API."""
 
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from pydantic import BaseModel, ConfigDict
 
 REFUSAL_CODES = {404, 409, 422}
+AgentState = Literal["disconnected", "connected", "cant_connect"]
 
 
 class Refused(Exception):
@@ -111,7 +112,7 @@ class Backend:
         """Return the claim to the queue if it is unfinished."""
         self._send("POST", f"/claims/{claim_id}/release")
 
-    def set_agent_status(self, connected: bool, message: str) -> None:
-        """Save whether the agent can use the model."""
-        status = {"connected": connected, "message": message}
+    def set_agent_status(self, state: AgentState, message: str = "") -> None:
+        """Save the agent's state."""
+        status = {"state": state, "message": message}
         self._send("PUT", "/agent-status", status)

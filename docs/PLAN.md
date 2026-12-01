@@ -100,7 +100,18 @@ uv run -m agent CLM-1001     # one claim
 
 ### Agent status and failures
 
-The backend stores the status. Only the result of a model call changes it, so stopping or starting the agent does not. On a new database it reads "Can't connect" with "Not connected yet" until a model call succeeds.
+The backend stores the status as a state and a message.
+
+| State | Shown as | Set when |
+|---|---|---|
+| `disconnected` | Disconnected | The database is new, or the agent command ends |
+| `connected` | Connected | A model call succeeds |
+| `cant_connect` | Can't connect, with the message | A model call meets a problem below, or the key is missing |
+
+- The command sets `disconnected` once, as it ends: after one claim or the whole queue, after a claim that failed, or after Ctrl+C. The status therefore stays "Connected" from claim to claim in a queue.
+- The backend ignores `disconnected` while the state is `cant_connect`, so a problem stays visible until a model call succeeds.
+- A process that is force-stopped cannot set the status, which may then read "Connected" until the next run or a reset.
+- If the backend is not running, the command cannot set the status and does not try again.
 
 | Problem | Message |
 |---|---|
@@ -113,7 +124,7 @@ The backend stores the status. Only the result of a model call changes it, so st
 | Unknown or unavailable model (404, or 400 naming the model) | Model not available |
 | Provider failure (5xx) | Model service error |
 
-- One piece of agent middleware sets the status after each model call, so this is handled in one place.
+- One piece of agent middleware sets `connected` or `cant_connect` after each model call, so this is handled in one place.
 - A problem in the table stops the queue, because no claim can be worked. The claim goes back to `waiting`.
 - Any other error affects one claim: it is released and reported, and the queue continues.
 - If the backend is not running, the agent says so and stops. The dashboard shows "Can't connect" with "Backend not responding".
@@ -121,7 +132,7 @@ The backend stores the status. Only the result of a model call changes it, so st
 
 ### The dashboard
 
-- Title row: "UnderCover" and the agent status field. "Can't connect" is white on Deep Red with its message beside it. "Connected" is Midnight on Pale Mint.
+- Title row: "UnderCover" and the agent status field. "Disconnected" is Midnight on Sea Mist. "Connected" is Midnight on Pale Mint. "Can't connect" is white on Deep Red with its message beside it.
 - Queue: every claim with its type, amount and state.
 - Claim page: the story, items, documents, policy and claim history; the agent's decision, explanation and policy section; the payment; and the steps as they arrive.
 - Sign-off: on a claim awaiting it, choose a handler and select "Sign off and pay".
@@ -206,15 +217,41 @@ Files: `dashboard/src/`, `e2e/`, `docs/STATUS.md`, `README` notes if needed.
 - [x] `uv run -m backend.reset` then `npm run dev` gives a clean queue
 - [x] `npm run check` passes
 
+## Added after testing and human review
+
+The following phases were added after the pilot was built, as a result of testing or human review. Phases 1 to 6 are the original plan.
+
+### Phase 7: Disconnected status and browser tests
+
+It replaces the two-value status that phases 2, 4 and 5 built, and adds three Playwright tests.
+
+Files: `backend/models.py`, `backend/store.py`, `agent/api.py`, `agent/connection.py`, `agent/main.py`, `agent/__main__.py`, `dashboard/src/` (schema, status field, styles, tests), `e2e/`, `docs/STATUS.md`.
+
+The database changes shape, so it needs `uv run -m backend.reset`.
+
+- [x] A new database reads `disconnected` with no message
+- [x] With a stub model, the status is `connected` during a run and `disconnected` after the command ends
+- [x] In a queue run, the status is `disconnected` only after the last claim
+- [x] After a claim error or Ctrl+C, the status is `disconnected`
+- [x] After each connection problem and a missing key, the status stays `cant_connect` with its message when the command ends
+- [x] A later successful run clears `cant_connect`, and ends `disconnected`
+- [x] With the backend stopped, the command still prints one clear line
+- [x] In the browser: "Disconnected" is Midnight on Sea Mist, "Connected" is Midnight on Pale Mint and "Can't connect" is white on Deep Red, in light and dark mode
+- [x] A stopped backend still shows "Can't connect" with "Backend not responding"
+- [x] A Playwright test checks the text and background colors of all three statuses in light and dark mode
+- [x] A Playwright test opens the instructions page, sees the instructions and finds nothing to edit
+- [x] A Playwright test makes the backend's responses fail and sees "Can't connect" with "Backend not responding"
+- [x] `npm run check` passes
+
 ## Live check (you run this)
 
 Real model calls cost money, so the build never makes them. When the build is done:
 
-1. `uv run -m backend.reset`, then `npm run dev`.
-2. In a second terminal, `uv run -m agent CLM-1001`. Watch the steps; the status should read "Connected".
+1. `uv run -m backend.reset`, then `npm run dev`. The status should read "Disconnected".
+2. In a second terminal, `uv run -m agent CLM-1001`. Watch the steps; the status should read "Connected" while it runs and "Disconnected" afterwards.
 3. `uv run -m agent` for the rest of the queue.
 4. Sign off a claim that is waiting for it.
-5. Set `MODEL_NAME` to a name that does not exist, run one waiting claim, and check for "Model not available". Then restore it.
+5. Set `MODEL_NAME` to a name that does not exist, run one waiting claim, and check that "Model not available" stays after the command ends. Then restore it.
 
 ## Not in the pilot
 
