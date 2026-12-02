@@ -20,8 +20,9 @@ Our goal is to handle claims straight through, as accurately as our handlers do.
 ## What the team needs to see
 
 - The queue, with where each claim stands: waiting, in progress, waiting for sign-off or decided.
+- A count of claims in each of those states, at the top of the queue, so we can see the workload at a glance.
 - Each claim in full, with the agent's decision and its reasons.
-- What the agent is doing on a claim while it works, step by step.
+- What the agent is doing on a claim while it works, step by step, in a box that can be opened and closed so the detail is there when we want it and out of the way when we don't.
 - The agent's instructions, read only.
 
 ## Moving between pages

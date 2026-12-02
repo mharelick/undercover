@@ -294,6 +294,22 @@ Files: `dashboard/src/` (address reading, app, queue, styles, tests), `e2e/`, `d
 - [x] In the browser: the links look as the buttons did, in light and dark mode, with no console errors on known addresses
 - [x] `npm run check` passes
 
+### Phase 10: counts and a collapsible steps box
+
+Testing and review showed that the team wants to see the workload at a glance, and wants the agent's steps in a box they can open and close. Both are in [SPEC.md](SPEC.md) under "What the team needs to see".
+
+- The queue shows a count tile for each state (waiting, in progress, waiting for sign-off, decided) above the list, and each tile shows its count. The counts come from the claims the queue already reads, so the backend does not change.
+- The agent's steps on a claim page go in a closed box that the handler opens and closes. The box uses the browser's built-in disclosure element, so no new package is needed.
+- The box shows the number of steps when closed, and it opens to the same list of steps as now.
+
+Files: `dashboard/src/` (queue, claim steps, styles, tests), `e2e/`, `docs/STATUS.md`.
+
+- [x] Dashboard tests show a count for each state, matching the claims in that state, and the counts update when the claims change
+- [x] Dashboard tests show the steps box closed by default, with the step count, and open to the full list of steps
+- [x] A Playwright test sees the counts after a scripted run match the queue, and opens and closes the steps box
+- [x] In the browser: the tiles and the box look as the rest of the page does, in light and dark mode, with no console errors
+- [x] `npm run check` passes
+
 ## Regression check
 
 A regression check confirms that a change has not broken anything that worked before. It covers the whole product, not only the part that changed.

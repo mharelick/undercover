@@ -103,6 +103,7 @@ export const agentStatus = z.object({
 });
 
 export type ClaimStatus = z.infer<typeof claimStatus>;
+export type ClaimSummary = z.infer<typeof claimSummary>;
 export type ClaimDetail = z.infer<typeof claimDetail>;
 export type Claim = ClaimDetail["claim"];
 export type Decision = z.infer<typeof decision>;

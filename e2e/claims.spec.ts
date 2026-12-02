@@ -10,6 +10,7 @@ test("a claim's state and steps change on the page", async ({
   await page.getByRole("link", { name: "CLM-1001" }).click();
   const heading = page.getByRole("heading", { level: 2 });
   await expect(heading).toContainText("Waiting");
+  await page.locator("summary", { hasText: "Agent steps" }).click();
 
   await request.post(`${claim}/start`);
   await request.post(`${claim}/steps`, {
@@ -29,6 +30,45 @@ test("a claim's state and steps change on the page", async ({
   await request.post(`${claim}/payment`, { data: { amount: 370 } });
   await expect(heading).toContainText("Decided");
   await expect(page.getByText("Paid $370.00")).toBeVisible();
+});
+
+test("the state counts match the queue and update when a claim starts", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const tiles = page.getByRole("list", { name: "Claims by state" });
+  await expect(tiles).toBeVisible();
+  const labels = ["Waiting", "In progress", "Waiting for sign-off", "Decided"];
+  const tileFor = (label: string) =>
+    tiles.locator("li").filter({ has: page.getByText(label, { exact: true }) });
+  for (const label of labels) {
+    const rows = await page
+      .locator("tbody")
+      .getByText(label, { exact: true })
+      .count();
+    await expect(tileFor(label).locator(".tile-count")).toHaveText(
+      String(rows),
+    );
+  }
+
+  const inProgress = tileFor("In progress").locator(".tile-count");
+  const before = Number(await inProgress.textContent());
+  await request.post("/api/claims/CLM-1025/start");
+  await expect(inProgress).toHaveText(String(before + 1), { timeout: 500 });
+});
+
+test("the steps box opens and closes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "CLM-1002" }).click();
+  const box = page.locator("details.steps");
+  const summary = page.locator("summary", { hasText: "Agent steps" });
+  await expect(box).not.toHaveAttribute("open");
+  await summary.click();
+  await expect(box).toHaveAttribute("open", "");
+  await expect(page.getByText("No steps yet")).toBeVisible();
+  await summary.click();
+  await expect(box).not.toHaveAttribute("open");
 });
 
 const MIDNIGHT = "rgb(7, 59, 76)";
@@ -160,6 +200,7 @@ test("a new status and step show within half a second", async ({
   await request.post(`${claim}/start`);
   await page.goto("/");
   await page.getByRole("link", { name: "CLM-1009" }).click();
+  await page.locator("summary", { hasText: "Agent steps" }).click();
   await expect(page.getByText("No steps yet")).toBeVisible();
   const status = page.getByRole("banner").getByRole("status");
   const soon = { timeout: 500 };

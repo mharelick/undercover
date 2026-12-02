@@ -3,6 +3,7 @@ import { money, words } from "./format";
 import { Loading } from "./Loading";
 import { claimAddress } from "./route";
 import { StatusChip } from "./StatusChip";
+import { StatusCounts } from "./StatusCounts";
 import { useApi } from "./useApi";
 
 export function Queue() {
@@ -11,6 +12,7 @@ export function Queue() {
   return (
     <section className="panel">
       <h2>Claims queue</h2>
+      <StatusCounts claims={data} />
       <div className="scroll">
         <table>
           <thead>

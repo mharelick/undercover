@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NOT_RESPONDING, UNEXPECTED } from "./api";
@@ -122,6 +123,23 @@ describe("changes", () => {
   });
 });
 
+function claimSummary(claimId: string, status: string) {
+  return {
+    claim_id: claimId,
+    claim_type: "trip_delay",
+    summary: "Flight home canceled",
+    amount_claimed: 1250,
+    status,
+  };
+}
+
+function tileFor(label: string) {
+  const tiles = screen.getByRole("list", { name: "Claims by state" });
+  const tile = within(tiles).getByText(label, { exact: true }).closest("li");
+  if (!tile) throw new Error(`No tile for ${label}`);
+  return tile;
+}
+
 describe("queue", () => {
   it("shows every state with a label", async () => {
     stubBackend();
@@ -133,9 +151,27 @@ describe("queue", () => {
       "Waiting for sign-off",
       "Decided",
     ]) {
-      expect(screen.getByText(label)).toBeDefined();
+      expect(within(tileFor(label)).getByText(label)).toBeDefined();
     }
     expect(screen.getAllByText("$1,250.00")).toHaveLength(4);
+  });
+
+  it("counts the claims in each state", async () => {
+    stubBackend({
+      "/api/claims": [
+        claimSummary("CLM-1001", "waiting"),
+        claimSummary("CLM-1002", "waiting"),
+        claimSummary("CLM-1003", "decided"),
+      ],
+    });
+    render(<App />);
+    await screen.findByText("Claims queue");
+    expect(within(tileFor("Waiting")).getByText("2")).toBeDefined();
+    expect(within(tileFor("In progress")).getByText("0")).toBeDefined();
+    expect(
+      within(tileFor("Waiting for sign-off")).getByText("0"),
+    ).toBeDefined();
+    expect(within(tileFor("Decided")).getByText("1")).toBeDefined();
   });
 
   it("rejects a response that fails its schema", async () => {
@@ -146,6 +182,16 @@ describe("queue", () => {
 });
 
 describe("claim page", () => {
+  it("closes the steps box by default and shows the step count", async () => {
+    const detail = {
+      ...DETAIL,
+      steps: [{ label: "Read the claim", detail: "" }],
+    };
+    await openClaim({ "/api/claims/CLM-1001": detail });
+    const summary = await screen.findByText("Agent steps (1)");
+    expect(summary.closest("details")?.open).toBe(false);
+  });
+
   it("shows the claim, policy and history", async () => {
     await openClaim();
     expect(await screen.findByText("No decision yet")).toBeDefined();

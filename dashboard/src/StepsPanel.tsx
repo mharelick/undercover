@@ -4,8 +4,8 @@ export function StepsPanel({
   steps,
 }: Readonly<{ steps: ClaimDetail["steps"] }>) {
   return (
-    <section className="panel" aria-label="Agent steps">
-      <h3>Agent steps</h3>
+    <details className="panel steps">
+      <summary>Agent steps ({steps.length})</summary>
       {steps.length === 0 ? (
         <p>No steps yet</p>
       ) : (
@@ -19,6 +19,6 @@ export function StepsPanel({
           ))}
         </ol>
       )}
-    </section>
+    </details>
   );
 }
