@@ -17,9 +17,21 @@ We want an AI agent, the UnderCover Agent, to work the queue the way a handler d
 
 Our goal is to handle claims straight through, as accurately as our handlers do.
 
+## Error handling
+
+A claim fails when the model call doesn't produce a usable decision. `fail` is a status, alongside approve, decline and refer. A failed claim is not a decision and never pays out. A `fail` is not a `refer`: `refer` means the model read the claim and decided a person should look at it, while `fail` means the model gave no usable answer. A failed claim has its own place in the queue, so handlers can find it.
+
+Each failure has a description of one or two sentences in plain language, which says why it failed, for example "The agent ran out of time on this claim." The description covers the reason: the model timed out, couldn't be reached, was cut off, was blocked by the provider, gave an answer we can't read, or padded its answer with blank lines.
+
+There are no retries. Every model gets one call per claim, as the others do.
+
+A failure on one claim must not stop the run. The next claim is still worked.
+
+Each claim counts once in the totals. A `fail` counts as not right, even when the handler decided refer.
+
 ## What the team needs to see
 
-- The queue, with where each claim stands: waiting, in progress, waiting for sign-off or decided.
+- The queue, with where each claim stands: waiting, in progress, waiting for sign-off, decided or failed.
 - Each claim in full, with the agent's decision and its reasons.
 - What the agent is doing on a claim while it works, step by step.
 - The agent's instructions, read only.
