@@ -1,0 +1,12 @@
+model,where,reasoning,decision right (%),decision and payout right (%),seconds a claim,cost a claim ($)
+mimo-v2.6-pro,OpenRouter,not set,70,60,13.5,0.00071
+glm-5.3-flash,OpenRouter,low,60,50,1.4,0.00019
+kimi-k3,OpenRouter,low,85,75,83.4,0.00497
+deepseek-v4.1-flash,OpenRouter,low,85,80,82.8,0.00053
+nemotron-3-ultra-550b-a55b,OpenRouter,medium,80,75,102.4,0.00209
+mistral-medium-3-5,OpenRouter,none,75,60,1.2,0.00225
+qwen-3.8-27b,Cerebras,none,60,50,0.4,0.00142
+qwen-3.8-27b,Cerebras,low,85,75,0.6,0.00252
+qwen-3.8-27b,Cerebras,high,80,70,1.1,0.00386
+qwen3.5:4b-q4_K_M,This computer,none,65,30,8.9,0.0
+gemma4:e2b-it-qat,This computer,none,60,30,2.1,0.0
