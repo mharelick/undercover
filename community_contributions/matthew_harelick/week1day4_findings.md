@@ -62,11 +62,11 @@ No single model is best on all three.
 
 ## Failures
 
-A claim that fails (for example a timeout, or a reply that doesn't match the schema) is recorded with the status `fail` and a reason in the rationale. It counts as not right. Local Ollama calls have a 120-second limit. Gemma 4 e4b and MiMo produced the most failures.
+We updated `docs/SPEC.md` so that failure states are part of the experiment. A claim that fails (for example a timeout, or a reply that doesn't match the schema) is recorded with the status `fail` and a reason in the rationale. It counts as not right, and it is never recorded as `refer`, which means the model read the claim and a person should look at it. The spec change is on the `week1day4-lab` branch, not in this contribution. Local Ollama calls have a 120-second limit. Gemma 4 e4b and MiMo produced the most failures.
 
 ## Notebook changes
 
-- Move the Limits table out of the system prompt (`make_limits` in the prompt cell).
+- Take the Limits table out of the prompt. The table was in the policy wording, so every prompt carried it. The same numbers are derivable from `data/plans.json` (per-plan limits, the deductible rule and the electronics add-on), so the notebook now looks them up. Each claim's limits are built by `make_limits` and sent only in its own user message. The table is no longer sent with every prompt.
 - Record a `fail` row for each failed claim, so one bad claim does not stop the run.
 - Save each run as `<timestamp>-shortened-summary.csv` and `<timestamp>-shortened-every-claim.csv`.
 
