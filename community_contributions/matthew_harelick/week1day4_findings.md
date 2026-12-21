@@ -175,7 +175,7 @@ Only accuracy and the API bill count. Speed isn't priced, so whether a model is 
 | Gemma 4 e2b (local) | shortened | 7.0 | free |
 | Gemma 4 e2b (local) | normal | 5.7 | free |
 
-![Accuracy against API cost](https://raw.githubusercontent.com/mharelick/undercover/matthew_harelick-week1day4/community_contributions/matthew_harelick/results/week1day4/accuracy_vs_cost.png)
+![Accuracy against API cost](https://raw.githubusercontent.com/mharelick/undercover/refs/heads/matthew_harelick-week1day4/community_contributions/matthew_harelick/results/week1day4/accuracy_vs_cost.png)
 
 **Choice: DeepSeek v4.1 Flash with the shortened prompt.** DeepSeek is the most accurate, at 16 of 20, and costs about a cent per run of 20 claims. DeepSeek is also among the slowest, at about 48 seconds a claim on the shortened prompt. Without a price on latency, whether 48 seconds a claim is acceptable is the kind of guess the intro warns about.
 
@@ -226,7 +226,7 @@ Only accuracy and the API bill count. Speed isn't priced, so whether a model is 
 | DeepSeek v4.1 Flash | shortened | 16.0 | $0.013 | 967 s | $9.63 |
 | Nemotron 3 Ultra | shortened | 15.0 | $0.041 | 1,071 s | $10.69 |
 
-![Accuracy against total cost, arithmetic mean](https://raw.githubusercontent.com/mharelick/undercover/matthew_harelick-week1day4/community_contributions/matthew_harelick/results/week1day4/accuracy_vs_total_cost_arithmetic.png)
+![Accuracy against total cost, arithmetic mean](https://raw.githubusercontent.com/mharelick/undercover/refs/heads/matthew_harelick-week1day4/community_contributions/matthew_harelick/results/week1day4/accuracy_vs_total_cost_arithmetic.png)
 
 #### Geometric mean of run times
 
@@ -263,7 +263,7 @@ Only accuracy and the API bill count. Speed isn't priced, so whether a model is 
 | Nemotron 3 Ultra | shortened | 15.0 | $0.041 | 441 s | $4.38 |
 | DeepSeek v4.1 Flash | shortened | 16.0 | $0.013 | 680 s | $6.75 |
 
-![Accuracy against total cost, geometric mean](https://raw.githubusercontent.com/mharelick/undercover/matthew_harelick-week1day4/community_contributions/matthew_harelick/results/week1day4/accuracy_vs_total_cost_geometric.png)
+![Accuracy against total cost, geometric mean](https://raw.githubusercontent.com/mharelick/undercover/refs/heads/matthew_harelick-week1day4/community_contributions/matthew_harelick/results/week1day4/accuracy_vs_total_cost_geometric.png)
 
 #### The choice with a cost for latency
 
